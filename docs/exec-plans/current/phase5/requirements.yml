@@ -1,0 +1,461 @@
+version: 1
+feature: phase5-nist-dataset-support
+generated_from: prd.md
+requirements:
+- id: FR-001
+  title: Portable approved local input
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: Inspection, preparation, and run accept nist-sd302 through --nist-root or dataset.root; the
+      existing --dataset-root alias remains consistent. CLI overrides YAML; conflicting CLI roots fail.
+      No developer-specific path, sibling-directory discovery, acquisition helper, or expiring token is
+      required. Tests relocate identical input to an unrelated temporary root and obtain the same scientific
+      inventory/selection apart from resolved private paths.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/preparation.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-002
+    title: Missing NIST input fails actionably without download, approval request, or FVC substitution.
+      --manifest can supply selection with an explicit root, or with contained image paths resolved from
+      a documented manifest-relative base when no root is given. Resolved configuration is saved before
+      execution.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/adapters.py
+    - ../../../../tests/test_nist_manifest.py
+    - execution.md
+  - id: AC-003
+    title: Document safe selected-archive preparation into a separate destination with traversal/unsafe-link
+      rejection, original archive preservation, placeholder paths, and read-only container mounts. A root
+      containing only ZIPs yields an extracted-root diagnostic; no requirement to unpack the full release
+      or automatic extraction into source roots is introduced.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/local_import.py
+    - ../../../../tests/test_nist_inventory.py
+    - execution.md
+- id: FR-002
+  title: Documented supported capture inventory
+  status: verified
+  acceptance_criteria:
+  - id: AC-004
+    title: Recursively inventory supported extracted b/d single-finger enrollment images using parser
+      rules verified against TN 2007, actual local layout, and supplied errata. Commit synthetic documented-pattern
+      fixtures before real-data parsing; account for unsupported or ambiguous image candidates in rejected_samples.csv
+      with reasons rather than guessing.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/nist.py
+    - ../../../../tests/test_nist_inventory.py
+    - execution.md
+  - id: AC-005
+    title: Initial eligibility excludes latent imagery, unprocessed photos, palms including palm-derived
+      segments, slap composites, challenger imagery, and EBTS transactions. Only already provided supported
+      single-finger enrollment imagery is admitted; no arbitrary segmentation or rectangular slap cropping
+      occurs.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/nist.py
+    - ../../../../tests/test_nist_inventory.py
+    - execution.md
+  - id: AC-006
+    title: Emit inventory.csv and rejected_samples.csv plus deterministic aggregate counts for captures,
+      physical fingers, known people, devices, capture types, DPI, and exclusions. Counts derive from
+      inspected local input rather than hardcoded release totals. Auxiliary metadata/notices are distinguished
+      from image failures; do not ingest participant demographics unnecessarily.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/nist.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+- id: FR-003
+  title: Canonical metadata and provenance
+  status: verified
+  acceptance_criteria:
+  - id: AC-007
+    title: Canonical records retain the specification fields with dataset-qualified sample/person/finger/group
+      IDs, documented anatomical position, device, capture type, physical-acquisition identity, nullable
+      encounter, contained relative path, source SHA-256, dimensions, known DPI, and field provenance.
+      Different devices, capture modes, or encounters cannot collide; unknown person identity is not guessed
+      and cannot enter person-level protocols.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/nist.py
+    - ../../../../tests/test_nist_inventory.py
+    - execution.md
+  - id: AC-008
+    title: Validate image readability, metadata consistency, unique IDs, and path containment; reject
+      escaping paths and unsafe links. Preserve available publisher checksum, notice, and errata evidence
+      without treating a computed hash as publisher authenticity. Unknown or conflicting DPI is rejected
+      for enrollment unless resolved explicitly with provenance.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/nist.py
+    - ../../../../tests/test_nist_manifest.py
+    - execution.md
+  - id: AC-009
+    title: Identify alternate DPI encodings and equivalent representations of one acquisition so they
+      cannot serve as independent A/B impressions. Use known-DPI inputs for any documented backend resampling,
+      record its fingerprint and derived dimensions/DPI, and preserve originals.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-portable-local-preparation-and-sd302-inventory
+    - ../../../../src/fplink/datasets/nist_selection.py
+    - ../../../../tests/test_nist_inventory.py
+    - execution.md
+- id: FR-004
+  title: Explicit capture and device selection
+  status: verified
+  acceptance_criteria:
+  - id: AC-010
+    title: Apply finger-position and capture-type filters plus --a-device/--b-device constraints after
+      inventory. Default to one known right-index physical finger per eligible person; record missing-position
+      and insufficient-capture exclusions. Resolve any unconstrained pairing deterministically and record
+      the actual pairing rule before enrollment.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-3-manifest-overrides-and-canonical-pair-preparation
+    - ../../../../src/fplink/datasets/nist_selection.py
+    - ../../../../tests/test_nist_manifest.py
+    - execution.md
+  - id: AC-011
+    title: For every overlap identity, A and B correspond to the same physical finger and distinct eligible
+      acquisition/impression IDs and source hashes. No selected hash repeats across enrollments. Same-device
+      protocols require genuine distinct captures; cross-device claims require differing selected devices;
+      device differences never imply separate encounters or sessions.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-3-manifest-overrides-and-canonical-pair-preparation
+    - ../../../../src/fplink/datasets/nist_selection.py
+    - ../../../../tests/test_main_selection.py
+    - execution.md
+- id: FR-005
+  title: Validated CSV metadata and pairing overrides
+  status: verified
+  acceptance_criteria:
+  - id: AC-012
+    title: --manifest accepts a documented CSV schema for explicit canonical metadata and A/B capture
+      references. Valid overrides can resolve automatic ambiguity, but hashes, dimensions, image readability,
+      contained paths, known person/finger consistency, provenance, and supported capture eligibility
+      remain validated. Reject malformed/duplicate/conflicting rows and stale source assertions with actionable
+      row-level diagnostics.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-3-manifest-overrides-and-canonical-pair-preparation
+    - ../../../../src/fplink/datasets/nist_manifest.py
+    - ../../../../tests/test_nist_manifest.py
+    - execution.md
+  - id: AC-013
+    title: An explicit pair override is honored or rejected without silent replacement. Reject cross-person
+      or cross-finger pairs, duplicate acquisition/hash pairs, conflicts with requested devices/filters,
+      and insufficient impressions. Manifest identity and selection rules contribute to frozen-input fingerprints;
+      changing them cannot reuse incompatible completed artifacts.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-3-manifest-overrides-and-canonical-pair-preparation
+    - ../../../../src/fplink/datasets/nist_manifest.py
+    - ../../../../tests/test_nist_manifest.py
+    - execution.md
+- id: FR-006
+  title: Person-disjoint main protocol
+  status: verified
+  acceptance_criteria:
+  - id: AC-014
+    title: NIST main mode splits by dataset-qualified person, keeping every finger of a person entirely
+      in calibration or test. Seeded scientific selection is deterministic; default one finger per person,
+      30/70 calibration/test, and 60/20/20 overlap/A-only/B-only fractions of each split union are supported.
+      Define deterministic integer rounding, record realized counts and B mate prevalence, and reject
+      empty required groups or insufficient eligible people without test reuse.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-generic-main-allocation-and-versioned-frozen-protocols
+    - ../../../../src/fplink/protocol/selection.py
+    - ../../../../tests/test_main_selection.py
+    - execution.md
+  - id: AC-015
+    title: Freeze selected captures, exclusions, settings, and intended cohort membership in a backend-independent
+      protocol before enrollment. Independently randomize opaque IDs, fictional names, template IDs, and
+      side ordering using private entropy rather than the public scientific seed. Protocol validation
+      enforces person separation, same-finger overlap, distinct acquisitions/hashes, and consistent counts.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-generic-main-allocation-and-versioned-frozen-protocols
+    - ../../../../src/fplink/protocol/partition.py
+    - ../../../../tests/test_main_selection.py
+    - execution.md
+  - id: AC-016
+    title: Give new selection/protocol semantics an explicit compatible version or reader strategy. Existing
+      FVC smoke defaults, 4/6-finger partitions, finger-level interpretation, immutable completed artifacts,
+      and Phase 3/4 readback continue to work.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#14-backwards-compatibility
+    - plan.md#phase-4-generic-main-allocation-and-versioned-frozen-protocols
+    - ../../../../src/fplink/protocol/enrollment.py
+    - ../../../../tests/test_dataset_contracts.py
+    - execution.md
+- id: FR-007
+  title: Reuse complete NBIS experiment
+  status: verified
+  acceptance_criteria:
+  - id: AC-017
+    title: For eligible local NIST input, inspect, prepare, extract, run, calibrate, link, evaluate, and
+      report use the established NBIS CPU stages through CLI and Python services. Remove FVC-only production
+      guards only where supported NIST behavior replaces them; do not duplicate calibration or linkage
+      logic or enable unimplemented DeepPrint production via backend all.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#4-proposed-design
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/experiment.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-018
+    title: Calibration sees only frozen calibration records and fits the existing max-over-gallery search
+      FPIR policy (default empirical target 0.01) before test decisions. Preserve explicit fixed-threshold
+      and reject-all semantics, report calibration sample support/resolution, and never select thresholds
+      or cohorts using test matching outcomes.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/calibration.py
+    - ../../../../tests/test_calibration.py
+    - execution.md
+  - id: AC-019
+    title: Keep original intended denominators when extraction/scoring fails, including a failed A mate
+      remaining originally known. Publish failures and partial/nonzero status consistently with existing
+      explicit allow_partial behavior; never manufacture templates, relabel failures as unknowns, or silently
+      drop intended people.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/evaluation.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+- id: FR-008
+  title: Private truth and standalone attacker boundary
+  status: verified
+  acceptance_criteria:
+  - id: AC-020
+    title: Finalized NIST attack packages contain only allowlisted opaque test records, fictional labels,
+      compatible templates/tools references, and calibrated score policy. They exclude source filenames/paths,
+      participant/finger/encounter IDs, images, calibration records, and truth. Reports contain aggregate
+      provenance and limitations without source identifiers or paths.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#12-security--privacy
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/export.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-021
+    title: An opt-in integration links a copied finalized NIST package with compatible local tools while
+      raw data, run-private truth, and calibration paths are unavailable. Private evaluation subsequently
+      binds its actual predictions to the original frozen truth and artifact fingerprints; template-only
+      isolation does not imply templates are safe to publish.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-7-genuine-dual-dataset-evidence-and-research-handoff
+    - ../../../../src/fplink/protocol/linkage.py
+    - ../../../../tests/test_phase5_integration.py
+    - execution.md
+- id: FR-009
+  title: Local artifacts, reporting, and resource behavior
+  status: verified
+  acceptance_criteria:
+  - id: AC-022
+    title: Record resolved config, inventory/provenance fingerprints, frozen protocol, private enrollment/truth,
+      calibration, predictions, metrics, failure records, timings, and aggregate report through existing
+      immutable/versioned publication. Compatible readback succeeds; changed config/root contents/manifest/selection
+      invalidates dependent reuse or requires a new run rather than overwriting completed results.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/datasets/preparation.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-023
+    title: NIST reports distinguish known people from physical fingers, record selected capture/device/DPI
+      distributions and pairing, realized split/union counts, exclusions, intended/successful coverage,
+      calibration support, and known/unknown linkage metric denominators. Include empirical error limitations
+      and measured hardware/timings; never label unconstrained selection cross-device or claim undocumented
+      sessions.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#11-observability
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/reporting.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-024
+    title: With data and NBIS already local, offline inspection and the experiment make no network calls
+      and name missing required resources. Iterate supported images without decoding unrelated subsets
+      or materializing all source image pixels in memory; retain bounded-memory matching and record actual
+      performance without an invented latency target.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#9-performance--scalability-posture
+    - plan.md#phase-5-shared-pipeline-source-integrity-and-aggregate-reporting
+    - ../../../../src/fplink/datasets/nist.py
+    - ../../../../tests/test_nist_inventory.py
+    - execution.md
+- id: FR-010
+  title: Genuine evidence and research handoff
+  status: verified
+  acceptance_criteria:
+  - id: AC-025
+    title: Offline tests cover synthetic documented parser patterns, multi-finger person separation, distinct-acquisition/DPI
+      representations, root relocation, CSV validation, unsafe paths, filtering, deterministic rounding,
+      insufficient populations, and unchanged FVC behavior. Ordinary tests require no restricted data
+      or network; no real NIST metadata/images/templates become committed fixtures.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-argument-only-switching-documentation-and-offline-gates
+    - ../../../../src/fplink/datasets/contracts.py
+    - ../../../../tests/test_main_selection.py
+    - execution.md
+  - id: AC-026
+    title: Run opt-in genuine approved-data inventory and a complete manageable NBIS/NIST experiment with
+      an explicitly frozen selection, offline execution, and source immutability checks. Record actual
+      local counts, exclusions, commands with portable input parameters, versions/platform, coverage,
+      calibration, isolated-link evidence, metrics/report locations, and limitations. Missing data/tool
+      support is recorded as blocked/pending, never a fabricated passing result; downloaded archives alone
+      are not integration evidence.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-7-genuine-dual-dataset-evidence-and-research-handoff
+    - ../../../../src/fplink/experiment.py
+    - ../../../../tests/test_phase5_integration.py
+    - execution.md
+  - id: AC-027
+    title: Update README and NIST configuration examples with extracted-root preparation, inventory/selection/manifest
+      usage, and a supported NBIS-only experiment. Preserve NIST terms and acknowledgment guidance without
+      tokens or private source records. Pass repository lint, format, typing, offline tests, build, and
+      scientific/privacy review before implementation completion.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-argument-only-switching-documentation-and-offline-gates
+    - ../../../../src/fplink/cli.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+- id: FR-011
+  title: Mandatory dataset-agnostic workflow and argument-only switching
+  status: verified
+  acceptance_criteria:
+  - id: AC-028
+    title: FVC2002 DB1_B and NIST SD302 MUST use the same public CLI commands, Python workflow services,
+      and end-to-end orchestrator. With valid input configurations available, switching requires only
+      changing arguments or the --config value; no application source edits, alternate scripts, or dataset-specific
+      downstream commands are required. README demonstrates both runs with a single --config argument
+      change.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-6-argument-only-switching-documentation-and-offline-gates
+    - ../../../../src/fplink/cli.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-029
+    title: Dataset-specific acquisition/import policies, naming/parsing, metadata validation, eligibility/pair
+      preparation, defaults, source verification, and limitations are confined to dataset adapters and
+      the input-resolution boundary. Adapters emit canonical captures, eligible groups/pairs, split-unit/capability
+      metadata, fingerprints, and aggregate context; selecting an adapter is the only dataset-name dispatch
+      needed for new workflows.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-1-canonical-dataset-boundary-and-fvc-compatibility
+    - ../../../../src/fplink/datasets/adapters.py
+    - ../../../../tests/test_dataset_contracts.py
+    - execution.md
+  - id: AC-030
+    title: 'Shared orchestration, allocation, enrollment, backend extraction/cache, calibration, attack
+      export, linkage, evaluation, reporting, artifact publication, and fingerprint validation MUST be
+      dataset agnostic: no FVC-versus-NIST name branches, source-filename parsing, duplicated pipelines,
+      or hardcoded dataset counts/paths/prose. Legitimate differences are driven by canonical data, declared
+      adapter capabilities/defaults, explicit protocol configuration, backend compatibility, and schema
+      versions. Legacy readers may normalize old schemas without creating a dataset-specific workflow.'
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-1-canonical-dataset-boundary-and-fvc-compatibility
+    - ../../../../src/fplink/protocol/selection.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-031
+    title: Parameterize the same public workflow contract tests over FVC and NIST inputs by configuration
+      alone; verify shared stage sequence, artifact contracts, grouping/pair invariants, failure accounting,
+      and standalone template-only linkage. Retain genuine opt-in evidence for both datasets through that
+      workflow, plus review of shared modules for dataset coupling. Preserve FVC smoke scientific semantics
+      and artifact readback while adding NIST support.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-6-argument-only-switching-documentation-and-offline-gates
+    - ../../../../src/fplink/experiment.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md

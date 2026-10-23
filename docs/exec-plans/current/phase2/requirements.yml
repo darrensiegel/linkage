@@ -1,0 +1,286 @@
+version: 1
+feature: phase2-resource-acquisition-and-backend-feasibility
+generated_from: prd.md
+requirements:
+- id: FR-001
+  title: Safe resource acquisition and validation
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: Public downloads use atomic .part handling, explicit timeouts, bounded retries,
+      and validated completion; interrupted or failed transfers never become valid cached
+      assets.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resource_io.py
+    - ../../../../tests/test_resources.py
+    - execution.md#verification-results
+  - id: AC-002
+    title: Archive extraction rejects absolute/traversal paths, unsafe links, and special
+      files; malformed archives and HTML login/error pages masquerading as archives/checkpoints
+      are rejected before use, with no writes outside the selected destination.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resource_io.py
+    - execution.md#verification-results
+  - id: AC-003
+    title: Validated cached resources are reused without downloading or rebuilding unnecessarily;
+      offline mode performs no network operations, identifies missing/corrupt assets, and
+      permits local import/build using available prerequisites.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resource_io.py
+    - ../../../../tests/test_fvc_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+- id: FR-002
+  title: Resource provenance and workspace integration
+  status: verified
+  acceptance_criteria:
+  - id: AC-004
+    title: resources.lock.json records actual resource identity, sanitized source URL or local-import
+      provenance, retrieval/import time, SHA-256, local paths, code/weights revisions, preprocessing/environment
+      details, and build commands/patches where applicable; publisher hashes are checked when
+      available and distinguished from locally computed provenance hashes.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-005
+    title: Lock/status updates are atomic and failures do not replace previously validated
+      resources with partial assets or successful verification claims; publisher license/notice
+      files are retained.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resource_io.py
+    - ../../../../tests/test_resources.py
+    - execution.md#verification-results
+  - id: AC-006
+    title: Bootstrap/fetch work in fresh and Phase 1-initialized workspaces, reuse validated
+      project-managed assets, and preserve external override inputs; selecting another backend
+      or offline operation does not silently overwrite an existing Phase 1 setup snapshot.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resources.py
+    - ../../../../tests/test_resource_cli.py
+    - execution.md#verification-results
+  - id: AC-007
+    title: Public diagnostics and saved provenance omit credentials, tokens, signed access
+      URLs, and checkpoint/data contents; source datasets and generated biometric/model assets
+      remain out of version control.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_resource_io.py
+    - execution.md#verification-results
+    - ../../../../README.md
+    - ../../../../.gitignore
+- id: FR-003
+  title: FVC2002 DB1_B retrieval and local import
+  status: verified
+  acceptance_criteria:
+  - id: AC-008
+    title: datasets fetch defaults to fvc2002-db1-b and retrieves a publisher archive from
+      a URL verified during implementation; prefer HTTPS when supported, record HTTP use when
+      necessary, and never silently use another partition, dataset, or arbitrary mirror.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_fvc_resources.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-009
+    title: Imported/downloaded DB1_B is checked for expected filename/impression structure,
+      10 distinct fingers with eight impressions each, readable grayscale images, and publisher-verified
+      metadata including DPI; finger counts are not reported as person counts.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_fvc_resources.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-010
+    title: Existing --dataset-root, --archive, and explicit --fvc-url overrides are supported
+      with provenance; failed automatic retrieval gives actionable local-import instructions,
+      and offline local-archive import is tested without modifying the original.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_fvc_resources.py
+    - execution.md#verification-results
+  - id: AC-011
+    title: Requesting NIST SD302 acquisition always fails clearly without network access or
+      access-request automation; no SD302 data is required for Phase 2.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_fvc_resources.py
+    - ../../../../tests/test_resource_cli.py
+    - execution.md#verification-results
+- id: FR-004
+  title: NBIS preparation and readiness
+  status: verified
+  acceptance_criteria:
+  - id: AC-012
+    title: bootstrap --backend nbis resolves official source and documented installation instructions,
+      records the actual release/hash/build route, checks compiler/make/dependencies, and
+      builds under work/tools/nbis/<version-platform> with a saved log; missing system prerequisites
+      are reported without installing them. A local official source-archive override is supported
+      with recorded provenance when retrieval is unavailable.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_nbis_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-013
+    title: A supplied --nbis-bin-dir is accepted read-only after checking required binaries;
+      doctor verifies mindtct, bozorth3, and any selected conversion tools execute and distinguishes
+      installed from sample-verified status without fetching/building.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_nbis_resources.py
+    - ../../../../tests/test_resource_cli.py
+    - execution.md#verification-results
+  - id: AC-014
+    title: NBIS feasibility evidence documents a verified lossless image-input route, .xyt
+      coordinate/options convention, and checked timed subprocess invocations; no lossy JPEG,
+      mislabeled raw/WSQ buffers, or cosine comparison of minutiae is used.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_nbis_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+- id: FR-005
+  title: DeepPrint assets and isolated feasibility environment
+  status: verified
+  acceptance_criteria:
+  - id: AC-015
+    title: bootstrap --backend deepprint resolves and pins an inspected upstream code commit
+      plus genuine linked pretrained model files, rejects incomplete/quota/login responses,
+      preserves notices, and supports --source-dir/--checkpoint overrides and documented manual
+      import when public hosting is unavailable.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_deepprint_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-016
+    title: Dependencies and loading follow inspected upstream examples in a reproducible optional/isolated
+      environment, using project-local uv-managed tooling where compatible; the base CLI and
+      NBIS remain usable without neural dependencies or a GPU.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_deepprint_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-017
+    title: Feasibility evidence records actual architecture/checkpoint loading, preprocessing,
+      embedding dimension/dtype/normalization, and matching convention; inference uses eval/inference
+      mode with no training augmentation and rejects nonfinite or zero-norm vectors. Never
+      substitute random embeddings or unrelated weights.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_deepprint_resources.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+- id: FR-006
+  title: Command behavior, offline readiness, and backend isolation
+  status: verified
+  acceptance_criteria:
+  - id: AC-018
+    title: bootstrap and doctor support nbis/deepprint/all, work-directory and relevant config/CLI
+      overrides with CLI precedence; doctor is read-only and reports missing, invalid, installed,
+      sample-verified, or blocked status with actionable reasons.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resource_cli.py
+    - execution.md#verification-results
+  - id: AC-019
+    title: All-backend bootstrap attempts and reports each backend independently; any requested
+      backend failure yields nonzero status unless --allow-partial was explicitly selected
+      and at least one requested backend succeeds. Individual-backend commands remain usable
+      independently; partial status is never presented as full readiness.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resources.py
+    - ../../../../tests/test_resource_cli.py
+    - execution.md#verification-results
+  - id: AC-020
+    title: Mutating acquisition actions persist effective operational settings separately
+      from preserved setup history before mutation, perform no scientific stages, and leave
+      run/prepare/extract/calibrate/link/evaluate/report as explicit placeholders; datasets
+      inspect remains deferred to dataset preparation.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_resources.py
+    - ../../../../tests/test_cli.py
+    - execution.md#verification-results
+- id: FR-007
+  title: Real-sample evidence and implementation handoff
+  status: verified
+  acceptance_criteria:
+  - id: AC-021
+    title: At least one backend extracts genuine templates from real public FVC captures and
+      executes its actual matching convention on those templates; every other available backend
+      is also checked, while unavailable backends retain specific blocker evidence and no
+      fabricated successful output.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-022
+    title: Sample checks record commands, sample hashes, artifact locations, versions, preprocessing,
+      platform and actual device; results are labeled feasibility only, with no threshold
+      selection, accuracy claims, or NIST distribution claims.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+    - investigation.md
+  - id: AC-023
+    title: Offline unit tests cover acquisition safety/cache/provenance/override/failure paths;
+      real resource/backend integration is opt-in, Phase 1 behavior remains covered, and repository
+      lint/format/type/test/build plus review gates pass.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_resource_io.py
+    - ../../../../tests/test_resource_cli.py
+    - ../../../../tests/test_resource_integration.py
+    - execution.md#verification-results
+  - id: AC-024
+    title: Concise documentation covers verified fetch/bootstrap/doctor commands, local import,
+      offline recovery, resource lock locations, backend-specific blockers and tested platform
+      limits; any NBIS container fallback documents read-only dataset mounts and persistent
+      output.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md#verification-results
+    - ../../../../README.md
+    - ../../../../.gitignore

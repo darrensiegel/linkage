@@ -1,0 +1,9 @@
+dataset:
+  name: fvc2002-db1-b
+protocol:
+  mode: smoke
+  seed: 733
+  smoke_counts:
+    calibration: {overlap: 2, a_only: 1, b_only: 1}
+    test: {overlap: 4, a_only: 1, b_only: 1}
+backends: [nbis]

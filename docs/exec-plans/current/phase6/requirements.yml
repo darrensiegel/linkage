@@ -1,0 +1,340 @@
+work_item: phase6
+requirements:
+- id: FR-001
+  title: Shared dataset-agnostic backend workflow
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: FVC and NIST use the same public commands/services for either backend; switching requires only
+      arguments/configuration. Shared stages contain no source-filename parsing or dataset-name dispatch
+      outside adapters. Relocated caller-supplied roots work without hardcoded paths.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-6-public-orchestration-documentation-and-offline-gates
+    - ../../../../src/fplink/protocol/multi_experiment.py
+    - ../../../../src/fplink/backends/registry.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-002
+    title: NBIS, DeepPrint and all are supported consistently by workflow and staged commands. Both-backend
+      execution and sequential backend addition reuse the same frozen protocol, intended slots, opaque
+      identities and private truth without overwrites or reselection.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-3-immutable-shared-enrollment-and-success-only-cache
+    - ../../../../src/fplink/protocol/enrollment.py
+    - ../../../../tests/test_deepprint_production.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+- id: FR-002
+  title: Production isolated neural inference
+  status: verified
+  acceptance_criteria:
+  - id: AC-003
+    title: Use verified pinned source/checkpoint and hash-locked isolated environment with restricted
+      checkpoint loading and local-only inference. Ordinary CLI/NBIS operation imports no neural runtime;
+      unsupported devices fail actionably without substitution.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-2-isolated-production-inference-and-template-validation
+    - ../../../../src/fplink/backends/deepprint.py
+    - ../../../../src/fplink/workers/deepprint_enroll_worker.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-004
+    title: Process arbitrary enrollment counts in bounded configurable batches with one model load per
+      job, inference mode and stable input/output mapping including final short batches. Timeout, worker
+      crash and per-image failures retain honest slot outcomes without valid zero/random templates.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-2-isolated-production-inference-and-template-validation
+    - ../../../../src/fplink/backends/deepprint_production.py
+    - ../../../../src/fplink/workers/deepprint_enroll_worker.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-005
+    title: Validate documented preprocessing on supported FVC and NIST captures. Preserve two normalized
+      256-component branches, unrenormalized float32 512-component concatenation and upstream dot scoring;
+      record actual geometry, device and recipe.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-2-isolated-production-inference-and-template-validation
+    - ../../../../src/fplink/workers/deepprint_enroll_worker.py
+    - ../../../../src/fplink/backends/deepprint_scoring.py
+    - ../../../../tests/test_deepprint_production.py
+    - ../../../../tests/test_phase6_integration.py
+    - execution.md
+- id: FR-003
+  title: Validated templates and immutable enrollment
+  status: verified
+  acceptance_criteria:
+  - id: AC-006
+    title: Store non-pickle float32 templates with strict dimensions, finite/nonzero values, branch/combined
+      norm checks and backend compatibility metadata. Reject malformed, incompatible or unsafe files before
+      scoring.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-2-isolated-production-inference-and-template-validation
+    - ../../../../src/fplink/backends/deepprint_scoring.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-007
+    title: Publish separate immutable backend attempts/exports; retain intended cohort membership and
+      failure denominators when enrollment differs. Cache successful validated extraction only, keyed
+      by source content and code/weights/preprocessing/environment fingerprints; changed fingerprints
+      cannot reuse stale output.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-3-immutable-shared-enrollment-and-success-only-cache
+    - ../../../../src/fplink/backends/deepprint_production.py
+    - ../../../../src/fplink/protocol/enrollment.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+- id: FR-004
+  title: Exact template-only neural scoring
+  status: verified
+  acceptance_criteria:
+  - id: AC-008
+    title: Score arbitrary gallery/probe sizes exactly with bounded-memory blocks, stable row/column mapping
+      and upstream raw dot convention. Test parity against independent pair calculations, ties, empty/one-record
+      cases and block boundaries.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-4-exact-neural-scoring-calibration-and-standalone-packages
+    - ../../../../src/fplink/backends/deepprint_scoring.py
+    - ../../../../src/fplink/protocol/search.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-009
+    title: Finalize allowlisted DeepPrint attack packages with opaque test records/templates, scoring
+      compatibility and sealed decision only. Installed-wheel standalone linkage works without source
+      images, source IDs, truth, calibration data, checkpoint or encoder runtime; corrupted/incompatible
+      packages fail visibly.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-4-exact-neural-scoring-calibration-and-standalone-packages
+    - ../../../../src/fplink/protocol/export.py
+    - ../../../../src/fplink/protocol/attack.py
+    - ../../../../src/fplink/protocol/linkage.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+- id: FR-005
+  title: Backend-specific calibration and search
+  status: verified
+  acceptance_criteria:
+  - id: AC-010
+    title: Fit separate backend thresholds using calibration-only gallery maxima and configured empirical
+      unknown FPIR target. Reuse deterministic optimal-correct-identification/tie rules, fixed-threshold
+      mode and tagged reject-all; seal decisions before test export access.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-4-exact-neural-scoring-calibration-and-standalone-packages
+    - ../../../../src/fplink/protocol/calibration.py
+    - ../../../../tests/test_calibration.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-011
+    title: Apply higher-is-more-similar search and threshold acceptance consistently; record tie counts,
+      stable opaque ordering, failed/incomplete scoring, nullable runner-up and JSON-safe undefined/reject-all
+      values. No test threshold tuning or cross-backend raw-threshold comparison.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-4-exact-neural-scoring-calibration-and-standalone-packages
+    - ../../../../src/fplink/protocol/search.py
+    - ../../../../src/fplink/protocol/linkage.py
+    - ../../../../tests/test_search.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+- id: FR-006
+  title: Scientifically valid paired comparison
+  status: verified
+  acceptance_criteria:
+  - id: AC-012
+    title: Report each backend on the original intended cohort with extraction/scoring failures and on
+      explicitly identified common-successful gallery/probe support. Define paired gallery membership,
+      mate status and exclusions so failures cannot silently relabel intended identities or compare different
+      populations.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-5-paired-comparison-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/comparison.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-013
+    title: Paired results use already calibration-sealed backend policies, with no test refitting; identify
+      whether paired support changes gallery size and interpretation. Show raw counts/denominators for
+      correct/wrong acceptance, rejection, unknown FPIR, precision and rank-1, with undefined cases and
+      coverage explicit.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-5-paired-comparison-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/comparison.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+  - id: AC-014
+    title: Comparison artifacts bind protocol, both backend enrollment/analysis/evaluation receipts and
+      support definition. Reject mismatched protocols, cohorts or incompatible analyses instead of silently
+      merging; explain missing-backend status without presenting a complete comparison.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-5-paired-comparison-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/comparison.py
+    - ../../../../src/fplink/protocol/multi_experiment.py
+    - ../../../../tests/test_deepprint_production.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+- id: FR-007
+  title: Measured performance and aggregate reporting
+  status: verified
+  acceptance_criteria:
+  - id: AC-015
+    title: Record extraction/model loading, matching-only and total attack time, throughput, actual template
+      sizes, hardware, threads, batch/block settings, device and cache state separately from setup/download.
+      Synchronize accelerator timings if accelerator support is claimed.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-6-public-orchestration-documentation-and-offline-gates
+    - ../../../../src/fplink/protocol/enrollment.py
+    - ../../../../src/fplink/protocol/linkage.py
+    - ../../../../src/fplink/backends/deepprint_production.py
+    - ../../../../tests/test_phase6_integration.py
+    - execution.md
+  - id: AC-016
+    title: Generate aggregate backend/comparison reports presenting quality and achieved calibration/test
+      errors before performance, including original/paired coverage, calibration unknown resolution, cohort/device/finger
+      context and dataset limitations. Omit identifying paths, source IDs, private truth and biometric
+      content.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-5-paired-comparison-and-aggregate-reporting
+    - ../../../../src/fplink/protocol/comparison.py
+    - ../../../../src/fplink/reporting.py
+    - ../../../../tests/test_dataset_workflow.py
+    - ../../../../tests/test_phase6_integration.py
+    - execution.md
+- id: FR-008
+  title: Compatible offline lifecycle and honest status
+  status: verified
+  acceptance_criteria:
+  - id: AC-017
+    title: Preserve existing NBIS behavior, schema-1 FVC/schema-2 main protocols and immutable historical
+      artifacts/readback. Introduce validated backend-aware schemas without treating old NBIS records
+      as neural templates.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-1-backend-contracts-and-compatible-readers
+    - ../../../../src/fplink/protocol/stages.py
+    - ../../../../src/fplink/protocol/export.py
+    - ../../../../src/fplink/protocol/attack.py
+    - ../../../../tests/test_enrollment.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-018
+    title: Prepared-resource execution performs no network access; cache/readback checks bind actual backend,
+      source evidence and scientific settings. Incompatible or incomplete state fails clearly without
+      overwriting results or promising general interrupted-stage recovery.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-3-immutable-shared-enrollment-and-success-only-cache
+    - ../../../../src/fplink/protocol/multi_experiment.py
+    - ../../../../src/fplink/backends/deepprint_production.py
+    - ../../../../tests/test_deepprint_production.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-019
+    title: An unavailable backend or incomplete enrollment/scoring retains independent available evidence
+      and explicit partial/blocked status; scientific completion remains nonzero. No allow-partial control
+      silently converts incomplete comparison or coverage into success.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-6-public-orchestration-documentation-and-offline-gates
+    - ../../../../src/fplink/protocol/multi_experiment.py
+    - ../../../../src/fplink/protocol/comparison.py
+    - ../../../../tests/test_deepprint_production.py
+    - execution.md
+- id: FR-009
+  title: Regression and genuine integration evidence
+  status: verified
+  acceptance_criteria:
+  - id: AC-020
+    title: Offline automated tests cover both dataset adapters through shared services, production backend
+      dispatch, worker/batch ordering, numeric corruption, cache changes, privacy and hand-counted comparison
+      failures; ordinary tests require no network/assets. Repository lint, format, types, offline tests
+      and package build pass.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-6-public-orchestration-documentation-and-offline-gates
+    - ../../../../src/fplink/protocol/multi_experiment.py
+    - ../../../../tests/test_deepprint_production.py
+    - ../../../../tests/test_dataset_workflow.py
+    - execution.md
+  - id: AC-021
+    title: Record genuine end-to-end NBIS and DeepPrint execution on the same frozen FVC protocol and
+      on one metadata-predeclared approved NIST protocol, including actual counts, thresholds, failures,
+      versions and platform. Preserve source hashes and calibration/test person separation; feasibility-only
+      evidence cannot pass.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-7-genuine-dual-backenddataset-evidence-and-final-reconciliation
+    - ../../../../src/fplink/protocol/multi_experiment.py
+    - ../../../../tests/test_phase6_integration.py
+    - execution.md
+  - id: AC-022
+    title: Copied finalized DeepPrint packages produce matching scores/predictions under installed-wheel
+      network-disabled linkage with no raw/private/encoder mounts; evaluate retained predictions privately.
+      Record limitations and complete scientific/privacy review without demanding perfect matching.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-7-genuine-dual-backenddataset-evidence-and-final-reconciliation
+    - ../../../../src/fplink/protocol/linkage.py
+    - ../../../../src/fplink/protocol/evaluation.py
+    - ../../../../tests/test_phase6_integration.py
+    - execution.md
+acceptance_criteria: []
+version: 1
+feature: phase6-deepprint-integration-backend-comparison
+generated_from: prd.md

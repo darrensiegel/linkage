@@ -1,0 +1,5 @@
+# Verified CPU feasibility environment for the pinned upstream model.
+torch==2.14.1+cpu
+torchvision==0.29.1+cpu
+numpy==2.4.6
+pillow==12.3.0

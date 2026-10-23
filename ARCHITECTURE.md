@@ -1,0 +1,19 @@
+# Architecture
+
+## System Map
+
+Implemented shared NBIS/DeepPrint flow for FVC and local SD302: CLI/config → resource inventory → canonical manifest → frozen protocol → enrollment/extraction → calibration → template-only linkage → evaluation/report.
+
+`src/fplink/` contains `cli`, `config`, `resources`, `datasets`, `backends`, `workers`, `protocol`, `artifacts`, and `reporting`; see [the specification](linkage.md) for interfaces and artifacts.
+
+NBIS wraps native MINDTCT/BOZORTH3. DeepPrint uses a frozen pretrained encoder, with an isolated worker environment when needed. Each backend owns preprocessing, fingerprints, scores, and thresholds; higher scores always mean greater similarity.
+
+`work/` holds downloads, tools, environments, cache, and runs. Run-private truth stays outside standalone `attack/<backend>/` packages. The linker must operate without images, source IDs, or truth. No database server or network service is planned.
+
+Implemented boundaries: `cli.py` adapts Typer to config/workspace and resource services. `resource_io.py` owns bounded transport, extraction, hashing, atomic publication, and subprocess checks; `resources.py` owns catalog/orchestration. FVC and NBIS/DeepPrint feasibility adapters remain separate. The standalone DeepPrint worker has a hash-locked optional environment. Services accept `AppConfig` without Typer.
+
+Resource state lives in `resources.lock.json`; operation snapshots preserve setup history. Read-only doctor checks installations and existing sample evidence. Both backends passed real FVC feasibility on Linux x86-64; NBIS also passed ARM64. NBIS production enrollment/template scoring and FVC protocol preparation are implemented. `datasets/manifest.py` owns typed capture records; `protocol/partition.py` freezes scientific selection; `protocol/enrollment.py` preserves intent and outcomes; `protocol/export.py` allowlists copied test artifacts; `artifacts.py` owns immutable publication/readback. Public selection seeds are independent of private record randomness. `protocol/search.py` owns pure search semantics; `calibration.py` fits restricted calibration projections; `attack.py` finalizes schema-2 packages; `linkage.py` consumes only packages/tools. `evaluation.py` joins private truth afterward; `reporting.py` renders aggregate projections. `stages.py` seals outputs; `experiment.py` sequences services and validates bound readback. Original schema-1 enrollment exports remain immutable.
+
+`datasets/adapters.py` is the production dataset dispatch boundary. Source-specific SD302 inventory/CSV/pairing stays in dataset modules; canonical `PreparedDataset` groups/pairs feed `protocol/selection.py` main allocation or the compatible smoke strategy. Schema-2 `group-main-v1` freezes person groups and actual selection; schema-1 FVC readback remains valid. Shared stages render frozen aggregate context, never parse dataset filenames. Explicit `unpack-local` stages approved archives safely; NIST snapshots bind consulted checksum/errata/manifest evidence, preserving per-slot image-change failures. Adapter capabilities preserve raw-independent FVC workflow readback while requiring NIST main-workflow source checks.
+
+Phase 6 adds `backends/registry.py`, isolated production `deepprint_enroll_worker.py`, strict fixed-size numeric validation and torch-free `deepprint_scoring.py`. Shared stages dispatch backend-aware manifests/packages while preserving NBIS schemas. `protocol/multi_experiment.py` prepares once and isolates backend outcomes; `comparison.py` binds both analyses and constructs explicit common-gallery/probe support with unchanged calibrated policies. New workflow receipts are versioned; private paired support/outcomes remain outside aggregate reports. Genuine FVC/NIST and installed-wheel isolation evidence is in the Phase 6 execution record; weak neural quality is not hidden by complete execution status.

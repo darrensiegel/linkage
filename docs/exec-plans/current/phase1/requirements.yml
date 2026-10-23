@@ -1,0 +1,192 @@
+version: 1
+feature: phase1-development-environment-and-application-shell
+generated_from: prd.md
+requirements:
+- id: FR-001
+  title: Reproducible package and developer environment
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: On Python 3.11, uv sync --locked --group dev succeeds from the committed
+      pyproject.toml and uv.lock without modifying the lock; packaging uses uv_build
+      and the src/fplink layout.
+    status: verified
+    verification_method: automated
+    proofs:
+    - execution.md#verification-results
+    - ../../../../uv.lock
+  - id: AC-002
+    title: A built wheel installs in a clean project-local environment and exposes
+      fplink --help and fplink --version; version output agrees with package metadata.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_package.py
+    - execution.md#verification-results
+  - id: AC-003
+    title: The development group provides Ruff, ty, pytest, pytest-cov, and Hypothesis;
+      installing and invoking the shell does not require PyTorch, NBIS, a GPU, datasets,
+      or checkpoints.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../pyproject.toml
+    - ../../../../tests/test_package.py
+- id: FR-002
+  title: Discoverable and honest CLI shell
+  status: verified
+  acceptance_criteria:
+  - id: AC-004
+    title: Help exposes bootstrap, doctor, datasets fetch, datasets inspect, run,
+      prepare, extract, calibrate, link, evaluate, and report, with their stage-specific
+      inputs from linkage.md section 4.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_cli.py
+  - id: AC-005
+    title: Until implemented, scientific/resource commands invoked with valid inputs
+      exit nonzero with an explicit not-implemented message and create no downloads,
+      templates, predictions, or successful run artifacts; help/version exit zero.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_cli.py
+  - id: AC-006
+    title: The shell provides a documented explicit configuration-validation/workspace-setup
+      action, callable from Python as well as through the CLI, without executing scientific
+      stages.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../src/fplink/cli.py
+    - ../../../../tests/test_cli.py
+    - ../../../../tests/test_workspace.py
+- id: FR-003
+  title: Validated configuration and explicit precedence
+  status: verified
+  acceptance_criteria:
+  - id: AC-007
+    title: Pydantic models and safe YAML loading support the specification section
+      12 dataset, protocol, backend, calibration, and runtime settings, plus applicable
+      section 4 local-path/resource overrides; unknown fields and invalid values produce
+      actionable nonzero errors.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_config.py
+    - ../../../../tests/test_cli.py
+  - id: AC-008
+    title: Configuration resolves in the order built-in defaults, YAML, then explicitly
+      supplied CLI options; omitted CLI defaults do not override YAML, and explicit
+      false booleans are preserved.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_config.py
+    - ../../../../tests/test_cli.py
+  - id: AC-009
+    title: Defaults include work directory ./work, seed 733, FVC2002 DB1_B, and NBIS
+      for the initial shell; backend choices nbis/deepprint/all and device choices
+      cpu/cuda/mps/auto are validated without implying backend or device readiness.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_config.py
+    - ../../../../tests/test_cli.py
+  - id: AC-010
+    title: NIST selection requires a supplied local root or manifest and never initiates
+      a download; workers must be positive and calibration/protocol fractions must
+      satisfy their documented ranges and sum constraints.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_config.py
+  - id: AC-011
+    title: configs/fvc-smoke.yaml and configs/nist-main.yaml validate with documented
+      local-input substitutions; FVC smoke settings preserve the explicit section
+      7 cohort counts rather than substituting large-dataset percentages.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_config.py
+- id: FR-004
+  title: Safe local workspace and resolved configuration
+  status: verified
+  acceptance_criteria:
+  - id: AC-012
+    title: The explicit setup action creates downloads, tools, environments, cache,
+      and runs beneath the resolved work directory, including a custom directory;
+      repeating setup preserves existing files.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_workspace.py
+  - id: AC-013
+    title: The setup/validation action persists effective settings as config.resolved.yaml
+      at a documented workspace location before any future stage execution; loading
+      this snapshot reproduces the validated settings.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_config.py
+    - ../../../../tests/test_workspace.py
+  - id: AC-014
+    title: Invalid configuration causes no workspace writes; permission errors or
+      file/directory collisions produce actionable nonzero errors, and existing snapshots
+      are not silently overwritten with different settings.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_workspace.py
+    - ../../../../tests/test_cli.py
+  - id: AC-015
+    title: Help/version are read-only; shell operations do not modify source datasets,
+      perform network requests, install system software, or fabricate resources.lock.json
+      provenance.
+    status: verified
+    verification_method: automated
+    proofs:
+    - ../../../../tests/test_package.py
+    - ../../../../tests/test_cli.py
+    - ../../../../tests/conftest.py
+- id: FR-005
+  title: Automated quality gates and concise handoff
+  status: verified
+  acceptance_criteria:
+  - id: AC-016
+    title: uv run ruff check ., uv run ruff format --check ., uv run ty check, uv
+      run pytest -m "not integration", and uv build pass; ordinary tests require no
+      network, real biometric assets, or backend installation.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md#verification-results
+  - id: AC-017
+    title: Automated tests cover configuration precedence and explicit false values,
+      invalid input, missing NIST input, workspace idempotence and collisions, resolved-config
+      round trips, and CLI status/output using temporary files.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../tests/test_config.py
+    - ../../../../tests/test_workspace.py
+    - ../../../../tests/test_cli.py
+  - id: AC-018
+    title: The README documents locked setup, checks, shell/configuration/workspace
+      examples, placeholder behavior, and tested platform limitations; repository
+      context docs reflect the implemented shell.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../README.md
+    - execution.md#verification-results
+  - id: AC-019
+    title: Version-control ignore rules cover local environments, datasets, templates,
+      weights, caches, and runs while retaining source code, configuration examples,
+      and uv.lock.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - ../../../../.gitignore
+    - execution.md#verification-results

@@ -1,0 +1,389 @@
+version: 1
+feature: phase4-first-complete-linkage-experiment
+generated_from: prd.md
+requirements:
+- id: FR-001
+  title: Calibration-only search threshold selection
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: calibrate consumes frozen calibration A/B templates and split-specific private truth only;
+      validates enrollment/backend/protocol integrity and produces recorded threshold policy, score convention,
+      target, sample counts, failures, and input fingerprints before test decisions.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_calibration.py
+    - ../../../../tests/test_attack_package.py
+    - execution.md
+  - id: AC-002
+    title: Default search_fpir chooses the threshold maximizing correct accepted known-probe identifications
+      subject to empirical unknown-probe FPIR <= configured target_fpir (default 0.01), using each B probe
+      maximum over the full available A gallery and the same rank/acceptance rules as linkage; pairwise
+      FMR cannot substitute for search FPIR.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_calibration.py
+    - ../../../../tests/test_attack_package.py
+    - execution.md
+  - id: AC-003
+    title: Threshold candidates cover every distinct decision boundary and reject-all, with deterministic
+      documented tie resolution and acceptance at score >= threshold. Reject-all is serializable without
+      JSON NaN/infinity, remains a valid conservative result when no useful acceptance is supported, and
+      never forces matching.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_calibration.py
+    - ../../../../tests/test_attack_package.py
+    - execution.md
+  - id: AC-004
+    title: Search fitting requires a usable calibration gallery and at least one scorable known and unknown
+      probe; missing/corrupt inputs or incomplete required score rows yield blocked/incomplete evidence,
+      never fabricated FPIR support. Record empirical unknown-probe resolution 1/n, achieved counts/rates
+      and eligible-versus-intended coverage; tiny FVC zero error is not claimed to establish 1% population
+      performance.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_calibration.py
+    - ../../../../tests/test_attack_package.py
+    - execution.md
+  - id: AC-005
+    title: An explicit fixed mode uses a finite configured threshold without fitting on test data, records
+      its origin as sensitivity analysis rather than search-calibrated support, and cannot silently replace
+      a failed search_fpir calibration. Changing test scores/identities/truth leaves the fitted calibration
+      result unchanged.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_calibration.py
+    - ../../../../tests/test_attack_package.py
+    - execution.md
+- id: FR-002
+  title: Finalized compatible attack artifacts
+  status: verified
+  acceptance_criteria:
+  - id: AC-006
+    title: Create a calibrated or explicitly fixed-policy test package from successful Phase 3 test enrollment,
+      carrying compatible backend/template hashes, score direction, threshold/reject-all policy, and provenance
+      sufficient for validation without calibration records or private identifiers. Its readiness and
+      enrollment completeness are explicit.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_attack_package.py
+    - ../../../../tests/test_phase4_artifacts.py
+    - execution.md
+  - id: AC-007
+    title: Finalization preserves frozen config/protocol/truth, completed enrollment hash manifests, and
+      original uncalibrated exports. Use a new/versioned artifact with a returned documented path; existing
+      Phase 3 readback remains valid, and standalone link rejects uncalibrated or unsupported package
+      schemas.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_attack_package.py
+    - ../../../../tests/test_phase4_artifacts.py
+    - execution.md
+  - id: AC-008
+    title: Recursively allowlist records/templates/metadata, including hidden entries; exclude source
+      images/paths/hashes/IDs, truth, seeds/private ID entropy, calibration populations and reference
+      paths to run-private resources. Opaque IDs/names/order preserve Phase 3 private-randomness safeguards;
+      only compatible NBIS tools may be supplied externally.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#12-security--privacy
+    - plan.md#phase-2-calibration-and-separate-package-finalization
+    - ../../../../tests/test_attack_package.py
+    - ../../../../tests/test_phase4_artifacts.py
+    - execution.md
+- id: FR-003
+  title: Standalone template-only linkage
+  status: verified
+  acceptance_criteria:
+  - id: AC-009
+    title: link --attack-dir PATH --output PATH works from a copied finalized package plus compatible
+      NBIS runtime, with no source data, truth, protocol, resource catalog, or run-directory access and
+      no networking/install side effects. Its Python service has the same boundary.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-3-standalone-template-only-linkage
+    - ../../../../tests/test_linkage.py
+    - ../../../../tests/test_search.py
+    - execution.md
+  - id: AC-010
+    title: Each exported B probe is scored against every exported A template using genuine BOZORTH3; pick
+      the highest score with stable ascending opaque-ID rank ties and accept only under the frozen threshold/reject-all
+      policy. Report tie counts; do not use fictional names, one-to-one assignment, truth, runner-up margin
+      rules, or test-fitted thresholds.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-3-standalone-template-only-linkage
+    - ../../../../tests/test_linkage.py
+    - ../../../../tests/test_search.py
+    - execution.md
+  - id: AC-011
+    title: Write one prediction per exported B record with the specification fields, runner-up null when
+      unavailable, threshold policy, accepted flag, and scoring_status; no truth appears in predictions.
+      No-mate probes may be accepted incorrectly or rejected normally; an empty gallery has null scores/prediction
+      and explicit unavailable status rather than a fabricated rejection.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-3-standalone-template-only-linkage
+    - ../../../../tests/test_linkage.py
+    - ../../../../tests/test_search.py
+    - execution.md
+  - id: AC-012
+    title: Any missing/corrupt/incompatible template, failed required pair, invalid score, timeout or
+      changed fingerprint yields explicit failed/incomplete evidence and nonzero status. A probe with
+      an incomplete gallery row cannot be accepted based on partial maxima; genuine zero similarity remains
+      valid. Empty/singleton inputs and duplicate IDs have deterministic documented handling.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#10-failure-modes--resilience
+    - plan.md#phase-3-standalone-template-only-linkage
+    - ../../../../tests/test_linkage.py
+    - ../../../../tests/test_search.py
+    - execution.md
+- id: FR-004
+  title: Truth-separated evaluation and original-cohort accounting
+  status: verified
+  acceptance_criteria:
+  - id: AC-013
+    title: evaluate joins frozen test truth/intended enrollment and actual prediction artifacts only after
+      linkage, validates exact package/protocol/backend and prediction fingerprints, rejects unknown/duplicate/incompatible
+      prediction IDs, and records missing expected B records explicitly as enrollment/scoring failures.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-truth-separated-evaluation-and-failure-accounting
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+  - id: AC-014
+    title: Metrics include raw counts/denominators and rates for known-probe correct acceptance, wrong
+      acceptance and rejection; unknown-probe FPIR; accepted-link precision; pre-threshold rank-1; and
+      auxiliary genuine/impostor pairwise FMR/FNMR labeled separately from search FPIR. Known scorable
+      decision proportions sum to one; undefined denominators serialize as null with a reason.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-truth-separated-evaluation-and-failure-accounting
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+  - id: AC-015
+    title: Publish conditional-on-scorable and original-intended-cohort views, with enrollment/scoring
+      failures and eligibility/exclusions by reason. An intended known probe whose A mate failed enrollment
+      remains known; any wrong accepted prediction is not relabeled an unknown false positive. Never silently
+      remove failed B enrollments or alter overlap/union memberships.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-truth-separated-evaluation-and-failure-accounting
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+  - id: AC-016
+    title: Rank of the true mate is calculated by the evaluator from ordered scores and private truth,
+      never supplied to the linker. A missing true-mate template makes rank unavailable with a reason
+      and explicit rank eligibility, not an invented rank. Verification-pair and search-probe denominators
+      remain distinct, including ties and failed comparisons.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-truth-separated-evaluation-and-failure-accounting
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+- id: FR-005
+  title: Basic honest reporting and timing
+  status: verified
+  acceptance_criteria:
+  - id: AC-017
+    title: report emits report.md plus parseable metrics and score-distribution/threshold-tradeoff plots,
+      summarizing protocol, calibration mode/threshold/support/resolution, counts and denominators, realized
+      overlap/prevalence, coverage/failures, and empirical limitations before performance discussion.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#11-observability
+    - plan.md#phase-5-basic-reports-plots-and-local-observability
+    - ../../../../tests/test_reporting.py
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+  - id: AC-018
+    title: Any test-set threshold sweep is labeled descriptive only, not threshold selection, and cannot
+      change the frozen chosen policy or primary predictions/metrics. Pairwise distributions remain diagnostic;
+      no uncertainty, low-error or population-level claims are inferred from dependent tiny FVC samples.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-5-basic-reports-plots-and-local-observability
+    - ../../../../tests/test_reporting.py
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+  - id: AC-019
+    title: Record extraction/enrollment and cache reuse, matching-only and loading/search attack time,
+      throughput with defined work counts, actual template bytes, workers/runtime/hardware and resource
+      versions; separate acquisition/build costs. Reports omit source identities/paths/private truth/secrets
+      and describe fictional membership without attributing it to contributors.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#9-performance--scalability-posture
+    - plan.md#phase-5-basic-reports-plots-and-local-observability
+    - ../../../../tests/test_reporting.py
+    - ../../../../tests/test_evaluation.py
+    - execution.md
+- id: FR-006
+  title: Complete NBIS/FVC workflow and existing stage commands
+  status: verified
+  acceptance_criteria:
+  - id: AC-020
+    title: run --dataset fvc2002-db1-b --backend nbis orchestrates acquisition/import when absent, preparation,
+      NBIS bootstrap/enrollment, calibration, finalized package, template-only linkage, evaluation and
+      report with stage summaries and artifact paths. Reuse validated Phase 2/3 services, caches and frozen
+      cohorts; never silently substitute datasets/backends.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#4-proposed-design
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_phase4_integration.py
+    - execution.md
+  - id: AC-021
+    title: calibrate, link, evaluate and report are independently usable with the documented run/package
+      inputs and directly callable Python services. Preserve CLI-over-YAML precedence, explicit false
+      controls, workers/offline settings and existing fixed/search calibration configuration; add only
+      controls required by these workflows.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_phase4_integration.py
+    - execution.md
+  - id: AC-022
+    title: "Unsupported NIST, main-mode or DeepPrint production requests fail clearly before mutations.\
+      \ Existing Phase 1\u20133 commands and enrollment readback remain compatible. Operational/stage\
+      \ failures propagate nonzero/incomplete status; available diagnostics and failure-aware evaluation\
+      \ are preserved without allow_partial presenting incomplete scientific coverage as complete."
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#10-failure-modes--resilience
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_phase4_integration.py
+    - execution.md
+- id: FR-007
+  title: Integrity, offline operation and stage reproducibility
+  status: verified
+  acceptance_criteria:
+  - id: AC-023
+    title: New stage artifacts bind to exact config/selection/enrollment/template/backend/threshold and
+      upstream-result identities as relevant; preserve immutable completed results with atomic/versioned
+      publication and writer guards. Changed/tampered inputs fail validation or require a new version/run;
+      downstream results are never silently reused against changed thresholds or data.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_artifacts.py
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_linkage.py
+    - execution.md
+  - id: AC-024
+    title: Offline complete runs and independent post-enrollment stages perform no direct or subprocess
+      networking with prepared resources, identify missing assets/tools actionably, and never modify source
+      datasets or install system packages. Strict fingerprint-matching readback is supported/documented
+      without adding generalized interrupted-stage recovery.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#8-caching-strategy
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_artifacts.py
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_linkage.py
+    - execution.md
+- id: FR-008
+  title: Scientific verification and concise handoff
+  status: verified
+  acceptance_criteria:
+  - id: AC-025
+    title: "Offline synthetic tests and hand-computed matrices cover gallery-max versus pairwise calibration,\
+      \ equality/ties, reject-all/fixed modes, known/wrong/unknown decisions, no test access during fitting,\
+      \ failures/empty inputs, rank/denominator/null semantics, stale artifact rejection, export isolation\
+      \ and Phase 1\u20133 regressions; locked setup, lint/format, types, tests, build and review gates\
+      \ pass."
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_phase4_integration.py
+    - ../../../../tests/test_reporting.py
+    - execution.md
+  - id: AC-026
+    title: Opt-in genuine FVC/NBIS integration executes the complete run with frozen disjoint cohorts,
+      real templates/scores, calibration, finalized package, predictions, failure-aware metrics and report/plots.
+      A separate isolated copied-package invocation without raw/private/run mounts reproduces the same
+      score-based decisions; record all actual counts, thresholds/support, failures and platform, without
+      requiring perfect matching.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_phase4_integration.py
+    - ../../../../tests/test_reporting.py
+    - execution.md
+  - id: AC-027
+    title: Concise README/context/work-item documentation records verified end-to-end and separate-stage
+      commands, compatible tool resolution, finalized versus uncalibrated package locations, offline/local
+      imports, fixed/reject-all interpretation, metrics/failure denominators, immutability/readback and
+      tested platform/smoke limits. Unperformed integration stays explicitly unverified.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-complete-run-genuine-isolation-and-handoff
+    - ../../../../tests/test_phase4_cli.py
+    - ../../../../tests/test_phase4_integration.py
+    - ../../../../tests/test_reporting.py
+    - ../../../../README.md
+    - ../../../BACKEND.md
+    - ../../../TESTING.md
+    - execution.md

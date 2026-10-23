@@ -1,0 +1,360 @@
+version: 1
+feature: phase3-dataset-preparation-and-enrollment
+generated_from: prd.md
+requirements:
+- id: FR-001
+  title: FVC inventory and canonical capture metadata
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: datasets inspect inventories a selected FVC DB1_B root or acquired catalog resource,
+      writes local inventory.csv and rejected_samples.csv with summary paths/counts, and creates
+      no protocol, enrollment, or backend inference.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-1-canonical-inventory-and-safe-inspection
+    - ../../../../tests/test_inventory.py
+    - ../../../../tests/test_phase3_cli.py
+  - id: AC-002
+    title: Each accepted capture has all canonical fields from linkage.md section 6 with explicit
+      nulls, dataset-qualified sample/finger/group IDs, a contained relative path, observed
+      SHA-256/dimensions, and 500-DPI publisher provenance; FVC unknown person, finger-position,
+      and encounter metadata is never inferred.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-1-canonical-inventory-and-safe-inspection
+    - ../../../../tests/test_inventory.py
+  - id: AC-003
+    title: Inventory accepts only documented DB1_B finger/impression naming and geometry;
+      unreadable images, unexpected patterns, duplicate IDs/hashes, unsafe paths/links, and
+      incompatible captures receive explicit rejection/ambiguity reasons. Missing expected
+      captures and realized counts are reported; no DB partition is silently substituted.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-1-canonical-inventory-and-safe-inspection
+    - ../../../../tests/test_inventory.py
+  - id: AC-004
+    title: Valid default publisher inputs yield 80 captures, 10 fingers, and eight impressions
+      each; deterministic inventory ordering and fingerprints agree for unchanged content
+      regardless of filesystem traversal order. Locally supplied incomplete/corrupt inputs
+      remain diagnosable without being falsely registered as valid Phase 2 resources.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-1-canonical-inventory-and-safe-inspection
+    - ../../../../tests/test_inventory.py
+    - ../../../../tests/test_phase3_integration.py
+    - execution.md#test-blocks
+- id: FR-002
+  title: Frozen deterministic cohorts and capture selection
+  status: verified
+  acceptance_criteria:
+  - id: AC-005
+    title: 'prepare persists a backend-independent protocol before extraction: default FVC
+      smoke cohorts are 4 calibration fingers with 2 overlap/1 A-only/1 B-only and 6 test
+      fingers with 4 overlap/1 A-only/1 B-only; realized union/A/B counts and prevalence are
+      explicit.'
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_partition.py
+  - id: AC-006
+    title: All captures of a subject_group_id stay in one calibration/test split; overlap/A-only/B-only
+      groups are disjoint within each split. FVC grouping means a physical finger, with no
+      person-disjoint claim; the grouping contract remains compatible with later person-level
+      NIST grouping.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_partition.py
+  - id: AC-007
+    title: Identical inventory, effective protocol settings, and seed reproduce selections/assignments
+      independently of input ordering and backend availability. Overlap A/B enrollments use
+      different impressions and hashes; no source hash is reused across selected enrollment
+      records.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_partition.py
+    - execution.md#test-blocks
+  - id: AC-008
+    title: Eligibility and exclusions are recorded before extraction. Insufficient identities
+      or compatible distinct captures fail the requested protocol with counts/reasons; only
+      explicit valid smoke-count overrides may alter cohort sizes. Unsupported modes or weakened
+      distinct-capture/hash safeguards are rejected, never silently ignored.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#2-requirements--assumptions
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_partition.py
+    - ../../../../tests/test_prepare.py
+    - ../../../../tests/test_phase3_cli.py
+- id: FR-003
+  title: Fictional records, private truth, and enrollment intent
+  status: verified
+  acceptance_criteria:
+  - id: AC-009
+    title: prepare freezes opaque shuffled A/B record IDs, fictional A names, fictional B
+      service labels, selected captures, split/group memberships, and an intended enrollment
+      record for every A/B slot; no source ID or filename is used as a fictional name or encoded
+      into exported IDs.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_partition.py
+    - ../../../../tests/test_prepare.py
+    - execution.md#test-blocks
+  - id: AC-010
+    title: Private truth maps opaque records to split-specific physical-finger identity and
+      available person metadata, outside attack directories; calibration enrollment is distinct
+      from the test attack population. Intended overlap status and denominators never change
+      after extraction failures.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_prepare.py
+    - ../../../../tests/test_enrollment.py
+  - id: AC-011
+    title: A prepared run saves effective config, inventory/protocol hashes, resource provenance
+      and version/seed information before enrollment, using run-local snapshots without replacing
+      Phase 1 setup history or Phase 2 operational catalog records.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-2-frozen-protocol-fictional-records-and-prepared-runs
+    - ../../../../tests/test_prepare.py
+    - ../../../../tests/test_artifacts.py
+- id: FR-004
+  title: Reusable genuine NBIS enrollment
+  status: verified
+  acceptance_criteria:
+  - id: AC-012
+    title: extract --run-dir PATH --backend nbis consumes only the frozen run selection, reuses/prepares
+      validated NBIS resources through Phase 2, and produces real templates for intended calibration/test
+      enrollment slots. Missing prerequisites/offline assets are actionable failures; DeepPrint
+      is not enrolled as a fallback.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#4-proposed-design
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_nbis_enrollment.py
+    - ../../../../tests/test_enrollment.py
+    - ../../../../tests/test_phase3_integration.py
+    - execution.md#test-blocks
+  - id: AC-013
+    title: NBIS extraction uses the verified grayscale TIFF to cjpegl lossless JPEG route
+      and consistent default .xyt conventions, with timed checked argument-array subprocesses
+      and captured sanitized diagnostics. No lossy conversion, invented format, or silent
+      source resampling occurs.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_nbis_enrollment.py
+    - ../../../../tests/test_nbis_resources.py
+    - ../../../../tests/test_phase3_integration.py
+    - execution.md#test-blocks
+  - id: AC-014
+    title: Validate .xyt shape, numeric fields, bounds, and sufficient minutiae before success.
+      Missing/malformed/empty outputs and tool failures create explicit failed enrollment
+      records, never zero or fabricated valid templates; other independent slots are attempted
+      and the command reports incomplete/nonzero status.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#10-failure-modes--resilience
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_nbis_enrollment.py
+    - ../../../../tests/test_enrollment.py
+  - id: AC-015
+    title: For every enrollment attempt record selected source hash, backend/code/preprocessing
+      fingerprint, output/status/error, elapsed time, and actual template bytes in private
+      metadata/failure records. Cached successes and failures are distinguishable; failed
+      attempts are not treated as cache hits proving success.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_nbis_enrollment.py
+    - ../../../../tests/test_enrollment.py
+- id: FR-005
+  title: Template-only NBIS scoring contract
+  status: verified
+  acceptance_criteria:
+  - id: AC-016
+    title: Provide directly callable NBIS fingerprint, extraction, and score-matrix services.
+      Scoring accepts template references and opaque IDs only, requires no image paths or
+      truth, uses genuine BOZORTH3 similarity with higher meaning more similar, and records
+      score convention/fingerprint.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#5-interfaces
+    - plan.md#phase-5-template-only-bozorth3-scoring-and-isolation
+    - ../../../../tests/test_nbis_scoring.py
+    - ../../../../tests/test_phase3_integration.py
+    - execution.md#test-blocks
+  - id: AC-017
+    title: Score results map every row/column explicitly to ordered opaque probe/gallery IDs
+      and handle empty/singleton inputs. Corrupt/missing/incompatible templates, timeout,
+      tool failure, or invalid scores yield explicit failed/incomplete results rather than
+      invented scores. Any batch/list optimization must agree with single-pair calls and preserve
+      ordering.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#9-performance--scalability-posture
+    - plan.md#phase-5-template-only-bozorth3-scoring-and-isolation
+    - ../../../../tests/test_nbis_scoring.py
+- id: FR-006
+  title: Attack artifact boundary and Phase 4 handoff
+  status: verified
+  acceptance_criteria:
+  - id: AC-018
+    title: 'Export successful test A/B enrollment records and opaque-named .xyt templates
+      under attack/nbis using allowlisted fields: A opaque ID/fictional identity/relative
+      template reference and B opaque ID/fictional service label/relative template reference.
+      Relative references stay contained; no symlink or path points back to private/source
+      artifacts.'
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_attack_export.py
+  - id: AC-019
+    title: Attack artifacts contain no calibration population, raw images, dataset filenames,
+      source IDs/hashes, matching impression IDs, truth, or absolute/source paths, including
+      in nested metadata and NBIS side outputs. A copied directory can be scored with only
+      NBIS tools while raw data and private truth are inaccessible.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#12-security--privacy
+    - plan.md#phase-5-template-only-bozorth3-scoring-and-isolation
+    - ../../../../tests/test_attack_export.py
+    - ../../../../tests/test_nbis_scoring.py
+    - execution.md#test-blocks
+  - id: AC-020
+    title: The handoff explicitly marks enrollment completeness and uncalibrated status without
+      inventing a usable threshold or accepted predictions. Failed intended slots remain accounted
+      for privately; exported successful subsets are not described as the original full cohort.
+      Phase 4 owns calibration and final attack-ready decision configuration.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#6-data-model--storage
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_enrollment.py
+    - ../../../../tests/test_attack_export.py
+- id: FR-007
+  title: Artifact integrity, cache safety, and command compatibility
+  status: verified
+  acceptance_criteria:
+  - id: AC-021
+    title: Enrollment cache identity includes source SHA-256, preprocessing and backend/tool
+      fingerprints; validate output integrity before reuse. Changed sources/tools/settings
+      invalidate dependent enrollment or require a new run, with no silent mutation of the
+      frozen protocol or overwrite of completed artifacts.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#8-caching-strategy
+    - plan.md#phase-3-reusable-nbis-extraction-and-validated-cache
+    - ../../../../tests/test_nbis_enrollment.py
+    - ../../../../tests/test_enrollment.py
+    - execution.md#test-blocks
+  - id: AC-022
+    title: Publish run/stage outputs atomically or with explicit incomplete status; preserve
+      originals, valid existing resources, and prior completed results on interruption/collision.
+      Offline inspection/preparation/enrollment/scoring perform no network activity when required
+      local assets/prerequisites exist and name missing ones otherwise.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#7-consistency--transactions
+    - plan.md#phase-4-failure-aware-enrollment-and-test-export
+    - ../../../../tests/test_artifacts.py
+    - ../../../../tests/test_enrollment.py
+    - ../../../../tests/test_phase3_cli.py
+    - execution.md#test-blocks
+  - id: AC-023
+    title: Inspection/preparation/extraction honor effective configuration, explicit CLI precedence,
+      and existing resource source-conflict/managed-input protections. Unsupported NIST or
+      DeepPrint production requests fail explicitly; run/calibrate/link/evaluate/report remain
+      exit-3 placeholders, and Phase 1/2 commands retain their established behavior.
+    status: verified
+    verification_method: automated
+    proofs:
+    - fdd.md#14-backwards-compatibility
+    - plan.md#phase-6-real-integration-compatibility-and-handoff
+    - ../../../../tests/test_phase3_cli.py
+    - ../../../../tests/test_cli.py
+    - ../../../../tests/test_resource_cli.py
+- id: FR-008
+  title: Verification and concise research handoff
+  status: verified
+  acceptance_criteria:
+  - id: AC-024
+    title: Offline tests use synthetic inputs and no biometric downloads; cover manifest identity/nulls,
+      adversarial paths/duplicates, partition invariants, deterministic capture choice, failure
+      retention, separation, scoring order, cache invalidation and existing Phase 1/2 regressions.
+      Locked setup, lint/format, ty, tests, build and repository review pass.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-real-integration-compatibility-and-handoff
+    - ../../../../tests/test_inventory.py
+    - ../../../../tests/test_partition.py
+    - ../../../../tests/test_enrollment.py
+    - ../../../../tests/test_nbis_scoring.py
+    - execution.md#test-blocks
+  - id: AC-025
+    title: Opt-in genuine FVC/NBIS integration prepares default cohorts, attempts all 16 intended
+      enrollment slots (6 calibration and 10 test), records coverage/failures, produces a
+      real score matrix with at least two successful gallery and two probe templates including
+      a distinct-impression genuine pair and an impostor pair, and checks scorer ordering
+      against single-pair calls without raw/truth access. Insufficient genuine successes leave
+      the real-enrollment/scoring acceptance unmet; perfect matching is not required.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-real-integration-compatibility-and-handoff
+    - ../../../../tests/test_phase3_integration.py
+    - execution.md#test-blocks
+  - id: AC-026
+    title: README and work-item evidence document tested inspect/prepare/extract workflows,
+      offline/local-resource use, artifact locations, protocol/counts, failure interpretation,
+      platform provenance and uncalibrated handoff to Phase 4. FVC results are labeled exploratory
+      finger-level feasibility, without accuracy/threshold/person-level or NIST claims.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - fdd.md#13-testing-strategy
+    - plan.md#phase-6-real-integration-compatibility-and-handoff
+    - execution.md#test-blocks
+    - ../../../../README.md

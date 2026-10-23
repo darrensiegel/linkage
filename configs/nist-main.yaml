@@ -1,0 +1,19 @@
+# Replace this root or supply --nist-root /your/extracted/sd302.
+dataset:
+  name: nist-sd302
+  root: /path/to/extracted/sd302
+  finger_position: right_index
+  capture_types: [plain, rolled]
+protocol:
+  mode: main
+  seed: 733
+  calibration_fraction: 0.30
+  union_fractions: {overlap: 0.60, a_only: 0.20, b_only: 0.20}
+backends: [nbis]
+calibration:
+  method: search_fpir
+  target_fpir: 0.01
+runtime:
+  workers: 4
+  device: auto
+  offline: false
