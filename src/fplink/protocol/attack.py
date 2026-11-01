@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError
 
@@ -60,8 +60,36 @@ class NeuralAttackConfig(Model):
     package_id: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+class WeightedNeuralAttackConfig(Model):
+    state: Literal["finalized"] = "finalized"
+    schema_version: Literal[4] = 4
+    backend: Literal["deepprint"] = "deepprint"
+    compatibility_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    metric: Literal["DeepPrint weighted branch dot product"] = (
+        "DeepPrint weighted branch dot product"
+    )
+    higher_is_more_similar: Literal[True] = True
+    coordinates: Literal["deepprint-texminu-512-dot-v1"] = (
+        "deepprint-texminu-512-dot-v1"
+    )
+    policy: DecisionPolicy
+    origin: Literal["search_calibrated", "fixed"]
+    decision_identity: str = Field(pattern=r"^[0-9a-f]{64}$")
+    intended: dict[str, int]
+    exported: dict[str, int]
+    coverage_complete: bool
+    record_hashes: dict[str, str]
+    template_hashes: dict[str, str]
+    package_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+    texture_weight: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+
+
 def attack_config(value):
-    model = AttackConfig if value.get("schema_version") == 2 else NeuralAttackConfig
+    model = {2: AttackConfig, 3: NeuralAttackConfig, 4: WeightedNeuralAttackConfig}.get(
+        value.get("schema_version")
+    )
+    if model is None:
+        raise ResourceError("Unsupported attack schema")
     return model.model_validate(value)
 
 
@@ -71,6 +99,10 @@ def finalize_attack(enrollment_export: Path, decision, output: Path) -> AttackCo
             "Cannot finalize attack without supported explicit decision policy"
         )
     original, _ = load_export(enrollment_export)
+    if getattr(decision, "texture_weight", None) != getattr(
+        original, "texture_weight", None
+    ):
+        raise ResourceError("Calibration/export scoring weight mismatch")
     if decision.backend_fingerprint != original.compatibility_fingerprint:
         raise ResourceError("Calibration/enrollment backend mismatch")
     output = output.absolute()
@@ -80,7 +112,9 @@ def finalize_attack(enrollment_export: Path, decision, output: Path) -> AttackCo
         if (enrollment_export / "templates").exists():
             shutil.copytree(enrollment_export / "templates", stage / "templates")
         content = {
-            "schema_version": 2 if original.backend == "nbis" else 3,
+            "schema_version": 2
+            if original.backend == "nbis"
+            else original.schema_version,
             "backend": original.backend,
             "compatibility_fingerprint": original.compatibility_fingerprint,
             "metric": original.metric,
@@ -100,6 +134,9 @@ def finalize_attack(enrollment_export: Path, decision, output: Path) -> AttackCo
         }
         if original.backend == "deepprint":
             content["state"] = "finalized"
+        weight = getattr(original, "texture_weight", None)
+        if weight is not None:
+            content["texture_weight"] = weight
         config = attack_config({**content, "package_id": fingerprint(content)})
         atomic_json(stage / "score_config.json", config.model_dump(mode="json"))
         load_attack(stage)

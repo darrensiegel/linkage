@@ -1,0 +1,132 @@
+work_item: deepprint-preprocessing
+requirements:
+- id: FR-001
+  title: Preserved baseline and sealed research populations
+  status: verified
+  acceptance_criteria:
+  - id: AC-001
+    title: Historical artifacts/worker/environment stay unchanged and are hashed before/after.
+      Record the preprocessing omission as a baseline limitation.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../tests/test_preprocessing_integration.py
+    - ../phase6/execution.md
+  - id: AC-002
+    title: Freeze development versus unused calibration/final people using metadata
+      before new scoring. Prohibit person overlap and final access before recipe/policy
+      seals.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../src/fplink/research_study.py
+    - ../../../../tests/test_deepprint_research.py
+- id: FR-002
+  title: Branch and representation diagnostics
+  status: verified
+  acceptance_criteria:
+  - id: AC-003
+    title: 'Compute texture/minutiae/equal/weighted score diagnostics: rank-1, genuine/impostor
+      distributions, mate-versus-best-impostor margins and top-gallery frequency.
+      Keep per-record information private.'
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../src/fplink/research_diagnostics.py
+    - ../../../../tests/test_deepprint_research.py
+  - id: AC-004
+    title: Test strict checkpoint state including BatchNorm buffers and real inference
+      batch/order invariance with recorded tolerances.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../tests/test_preprocessing_integration.py
+- id: FR-003
+  title: Complete upstream preprocessing and portable recipe controls
+  status: verified
+  acceptance_criteria:
+  - id: AC-005
+    title: Invoke pinned upstream Gabor binarization after resize; expose explicit
+      ridge width/full-or-foreground geometry without dataset branches. Preserve grayscale
+      legacy behavior and isolated dependencies.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../src/fplink/workers/deepprint_preprocessing.py
+    - ../../../../src/fplink/backends/deepprint_research.py
+    - ../../../../tests/test_deepprint_research.py
+  - id: AC-006
+    title: Full-frame wrapper processed tensors/vectors match independently invoked
+      complete upstream loader/transform on identical genuine input. Record binary/foreground
+      previews privately.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../tests/test_preprocessing_integration.py
+  - id: AC-007
+    title: Recipe/source/environment changes invalidate extraction cache; different
+      scoring weights bind calibration/packages/readback without encoder re-extraction.
+      Legacy packages remain readable.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../src/fplink/protocol/calibration.py
+    - ../../../../tests/test_deepprint_research.py
+- id: FR-004
+  title: Controlled development and scientific final evaluation
+  status: verified
+  acceptance_criteria:
+  - id: AC-008
+    title: Predeclare full frame and foreground margin 0.10/0.25 with Gabor4, compare
+      on development only, then examine a small branch-weight grid. Freeze ranking-based
+      selection with deterministic ties before final calibration.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../tests/test_preprocessing_integration.py
+  - id: AC-009
+    title: Run selected pipeline on fresh calibration/final people with gallery23
+      in both splits and substantially more unknowns; calibrate on calibration only
+      and evaluate final once. Report counts, exclusions, uncertainty and limitations
+      without accuracy guarantees.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../src/fplink/research_study.py
+    - ../../../../tests/test_preprocessing_integration.py
+- id: FR-005
+  title: Production verification and evidence
+  status: verified
+  acceptance_criteria:
+  - id: AC-010
+    title: Shared FVC/NIST service/configuration controls, offline tests, lint/types/build
+      and scientific/privacy review pass. Template-only installed-wheel linkage needs
+      no images/truth/encoder and reproduces predictions. Record reproducible genuine
+      evidence.
+    status: verified
+    verification_method: hybrid
+    proofs:
+    - execution.md
+    - fdd.md
+    - ../../../../tests/test_preprocessing_integration.py
+    - ../../../../configs/deepprint-fvc-gabor.yaml
+    - ../../../../configs/deepprint-nist-gabor.yaml
+acceptance_criteria: []

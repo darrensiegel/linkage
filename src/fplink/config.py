@@ -142,7 +142,17 @@ def default_backends() -> list[BackendName]:
     return ["nbis"]
 
 
+class DeepPrintRecipe(Model):
+    preprocessing: Literal["grayscale", "upstream-gabor"] = "upstream-gabor"
+    ridge_width: Annotated[float, Field(gt=0, le=10, allow_inf_nan=False)] = 4.0
+    foreground_margin: (
+        Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)] | None
+    ) = None
+    texture_weight: Fraction | None = None
+
+
 class AppConfig(Model):
+    deepprint: DeepPrintRecipe | None = None
     dataset: DatasetConfig = Field(default_factory=DatasetConfig)
     protocol: ProtocolConfig = Field(default_factory=ProtocolConfig)
     backends: list[BackendName] = Field(default_factory=default_backends)

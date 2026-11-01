@@ -14,16 +14,21 @@ from fplink.errors import ResourceError
 from fplink.resource_io import atomic_json, digest
 
 METRIC = "DeepPrint branch-concatenated dot product"
+WEIGHTED_METRIC = "DeepPrint weighted branch dot product"
 RECIPE = "deepprint-texminu-512-dot-v1"
 
 
 class NeuralScoreResult(Model):
+    texture_weight: float | None = None
     schema_version: Literal[2] = 2
     status: Literal["complete", "incomplete", "empty"]
     shape: list[int]
     probe_ids: list[str]
     gallery_ids: list[str]
-    metric: Literal["DeepPrint branch-concatenated dot product"] = METRIC
+    metric: Literal[
+        "DeepPrint branch-concatenated dot product",
+        "DeepPrint weighted branch dot product",
+    ] = METRIC
     higher_is_more_similar: Literal[True] = True
     backend_fingerprint: str
     failed_pairs: int
@@ -85,17 +90,37 @@ def validate_vector(path: Path):
         raise ResourceError("Invalid DeepPrint numeric template") from exc
 
 
+def branch_score(a, b, alpha=None):
+    if alpha is None:
+        return float(np.sum(a * b, dtype=np.float32))
+    texture = np.sum(a[:256] * b[:256], dtype=np.float32)
+    minutiae = np.sum(a[256:] * b[256:], dtype=np.float32)
+    return float(np.float32(alpha) * texture + np.float32(1 - alpha) * minutiae)
+
+
 class DeepPrintScorer:
-    def __init__(self, identity: str, block_size: int = 256):
+    def __init__(
+        self, identity: str, block_size: int = 256, texture_weight: float | None = None
+    ):
         if block_size < 1:
             raise ResourceError("Score block size must be positive")
+        if texture_weight is not None and (
+            not math.isfinite(texture_weight) or not 0 <= texture_weight <= 1
+        ):
+            raise ResourceError("Invalid branch weight")
+        self.texture_weight = texture_weight
         self.identity = identity
         self.block_size = block_size
 
     def fingerprint(self):
         return {
             "identity": self.identity,
-            "metric": METRIC,
+            "metric": METRIC if self.texture_weight is None else WEIGHTED_METRIC,
+            **(
+                {"texture_weight": self.texture_weight}
+                if self.texture_weight is not None
+                else {}
+            ),
             "recipe": RECIPE,
             "higher_is_more_similar": True,
         }
@@ -142,7 +167,7 @@ class DeepPrintScorer:
                     vectors = [load(ref) for ref in refs]
                     tick = time.monotonic()
                     scores = [
-                        float(np.sum(pv * v, dtype=np.float32))
+                        branch_score(pv, v, self.texture_weight)
                         if pv is not None and v is not None
                         else None
                         for v in vectors
@@ -162,6 +187,8 @@ class DeepPrintScorer:
                         )
         count = len(probes) * len(gallery)
         result = NeuralScoreResult(
+            texture_weight=self.texture_weight,
+            metric=METRIC if self.texture_weight is None else WEIGHTED_METRIC,
             status="empty" if not count else "incomplete" if failed else "complete",
             shape=[len(probes), len(gallery)],
             probe_ids=[r.record_id for r in probes],

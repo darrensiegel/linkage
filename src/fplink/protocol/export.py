@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError
 
@@ -72,12 +72,37 @@ class NeuralScoreConfig(Model):
     template_hashes: dict[str, str]
 
 
+class WeightedNeuralScoreConfig(Model):
+    state: Literal["uncalibrated"] = "uncalibrated"
+    schema_version: Literal[4] = 4
+    backend: Literal["deepprint"] = "deepprint"
+    compatibility_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    metric: Literal["DeepPrint weighted branch dot product"] = (
+        "DeepPrint weighted branch dot product"
+    )
+    higher_is_more_similar: Literal[True] = True
+    coordinates: Literal["deepprint-texminu-512-dot-v1"] = (
+        "deepprint-texminu-512-dot-v1"
+    )
+    calibration_status: Literal["uncalibrated"] = "uncalibrated"
+    threshold: None = None
+    intended: dict[str, int]
+    exported: dict[str, int]
+    enrollment_status: Literal["complete", "incomplete"]
+    template_hashes: dict[str, str]
+    texture_weight: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+
+
 def record_models(backend):
     return (ARecord, BRecord) if backend == "nbis" else (NeuralARecord, NeuralBRecord)
 
 
 def export_config(value):
-    model = ScoreConfig if value.get("schema_version") == 1 else NeuralScoreConfig
+    model = {1: ScoreConfig, 3: NeuralScoreConfig, 4: WeightedNeuralScoreConfig}.get(
+        value.get("schema_version")
+    )
+    if model is None:
+        raise ResourceError("Unsupported export schema")
     return model.model_validate(value)
 
 
@@ -89,6 +114,7 @@ def export_records(
     status: Literal["complete", "incomplete"],
     *,
     backend="nbis",
+    texture_weight=None,
 ) -> None:
     a_model, b_model = record_models(backend)
     root.mkdir(parents=True)
@@ -117,7 +143,15 @@ def export_records(
         for rows in by_side.values()
         for r in rows
     }
-    config = (ScoreConfig if backend == "nbis" else NeuralScoreConfig)(
+    model = (
+        ScoreConfig
+        if backend == "nbis"
+        else NeuralScoreConfig
+        if texture_weight is None
+        else WeightedNeuralScoreConfig
+    )
+    config = model(
+        **({"texture_weight": texture_weight} if texture_weight is not None else {}),
         compatibility_fingerprint=identity,
         intended={side: sum(s.side == side for s in slots) for side in by_side},
         exported={side: len(rows) for side, rows in by_side.items()},

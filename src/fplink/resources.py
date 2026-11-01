@@ -419,6 +419,10 @@ def bootstrap(config: AppConfig) -> BootstrapResult:
             adapter = nbis if name == "nbis" else deepprint
             try:
                 record = adapter.prepare(config, store)
+                if name == "deepprint" and config.deepprint is not None:
+                    from fplink.backends.deepprint_research import prepare_environment
+
+                    prepare_environment(config, record, store)
                 result = store.result(record)
                 if config.resources.verify_sample:
                     dataset = fetch(config, store)

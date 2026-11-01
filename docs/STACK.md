@@ -13,3 +13,5 @@ Use uv for environments and locking, `uv_build` for packaging, Ruff for lint/for
 ## Storage
 
 Local JSON/JSONL, YAML, CSV, non-pickle NumPy templates, and plots. No database service. Source data and biometric artifacts stay under the local workspace or user-supplied read-only roots.
+
+Explicit DeepPrint Gabor recipes use a separate research lock/environment adding headless OpenCV5.0.0.93. Neural/CV dependencies remain outside the base CLI and legacy neural environment.

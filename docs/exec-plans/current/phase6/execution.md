@@ -101,3 +101,7 @@ Final locked offline setup, Ruff lint, Ruff format check, ty, 257 ordinary offli
 All seven plan gates and 22 acceptance criteria are complete with design/plan/code/test/execution proofs. Source-specific dataset rules remain adapter-owned; shared workflow switching is configuration-only. Follow-up review found no remaining blockers. No broader native/accelerator/recovery support is claimed.
 
 The installed requirements verifier assumes a Git root and otherwise scans to filesystem root. Because this workspace has no .git, implementation verification uses a bounded temporary mirror containing only source, tests and this work item, with a root marker for that verifier. This does not create repository Git history or commit provenance. Independent auditing checks every nested criterion, status, proof path/anchor and requirement reference against the actual repository.
+
+## Subsequent Preprocessing Erratum
+
+The later [DeepPrint preprocessing investigation](../deepprint-preprocessing/execution.md) confirmed that this phase's grayscale-only worker omitted the pinned upstream dataset evaluation binarizer. Earlier vector parity established consistency with the prior wrapper, not parity with complete upstream preprocessing. The measured numbers above remain the preserved grayscale-only baseline; they must not be presented as performance of the complete upstream recipe. The separate investigation adds full-path parity, explicit recipe controls and unused-person validation without overwriting these artifacts.

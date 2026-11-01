@@ -1,0 +1,3 @@
+# Preserve the verified neural pins; add the actual upstream binarizer's headless dependency.
+-r deepprint-requirements.txt
+opencv-python-headless==5.0.0.93

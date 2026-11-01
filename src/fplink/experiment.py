@@ -38,6 +38,8 @@ def scientific_config(config: AppConfig) -> dict:
         value["dataset"].pop("inventory_scope", None)
     if not value["calibration"].get("backend_fixed_thresholds"):
         value["calibration"].pop("backend_fixed_thresholds", None)
+    if value.get("deepprint") is None:
+        value.pop("deepprint", None)
     return value
 
 

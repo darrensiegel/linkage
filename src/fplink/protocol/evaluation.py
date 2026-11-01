@@ -9,7 +9,7 @@ from fplink.artifacts import bundle, checked_path, read_json, write_rows
 from fplink.backends.registry import analysis_backend
 from fplink.errors import ConfigError, ResourceError
 from fplink.protocol.attack import load_attack
-from fplink.protocol.calibration import CalibrationDecision
+from fplink.protocol.calibration import load_decision
 from fplink.protocol.linkage import load_link
 from fplink.protocol.search import (
     DecisionPolicy,
@@ -21,7 +21,6 @@ from fplink.protocol.search import (
 from fplink.protocol.stages import (
     load_enrollment,
     load_stage,
-    model_json,
     seal_stage,
     truth_projection,
 )
@@ -251,7 +250,7 @@ def validate_analysis(run: Path, analysis: Path):
     stage = load_stage(analysis / "calibration", "calibration")
     if stage.inputs != {"request_id": fingerprint(request)}:
         raise ResourceError("Calibration request identity mismatch")
-    decision = model_json(CalibrationDecision, analysis / "calibration/decision.json")
+    decision = load_decision(analysis / "calibration/decision.json")
     if (
         fingerprint(decision.model_dump(mode="json", exclude={"identity"}))
         != decision.identity
@@ -273,6 +272,10 @@ def evaluate_run(
     analysis = select_analysis(run, analysis_dir, summary.package_id)
     prepared, protocol, enrolled, private, decision = validate_analysis(run, analysis)
     config, refs = load_attack(analysis / f"attack/{analysis_backend(analysis)}")
+    if getattr(config, "texture_weight", None) != read_json(analysis / "request.json")[
+        "scientific"
+    ].get("texture_weight"):
+        raise ResourceError("Package/scientific scoring weight mismatch")
     if (
         config.package_id != summary.package_id
         or config.policy != summary.policy
@@ -312,6 +315,12 @@ def evaluate_run(
         }
     truth = truth_projection(run, "test")
     metrics, outcomes = evaluate_predictions(truth, matrix, predicted, summary.policy)
+    from fplink.research_diagnostics import fpir_uncertainty
+
+    fpir = metrics["conditional"]["unknown_fpir"]
+    metrics["uncertainty"] = {
+        "unknown_fpir": fpir_uncertainty(fpir["numerator"], fpir["denominator"])
+    }
     missing = (
         metrics["counts"]["known_unscorable"] + metrics["counts"]["unknown_unscorable"]
     )

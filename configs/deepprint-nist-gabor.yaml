@@ -1,0 +1,22 @@
+# Supply --nist-root and, for a declared study, a caller-owned --manifest.
+dataset:
+  name: nist-sd302
+  finger_position: right_index
+  capture_types: [rolled]
+  a_device: U
+  b_device: V
+backends: [deepprint]
+deepprint:
+  preprocessing: upstream-gabor
+  ridge_width: 4.0  # SD4-derived; SD302 selection is documented in the study record.
+  foreground_margin: 0.10
+  texture_weight: 0.5
+protocol:
+  mode: main
+  calibration_fraction: 0.5
+calibration:
+  method: search_fpir
+  target_fpir: 0.01
+runtime:
+  device: cpu
+  inference_batch_size: 8

@@ -32,7 +32,6 @@ from fplink.protocol.search import (
 from fplink.protocol.stages import (
     load_enrollment,
     load_stage,
-    model_json,
     seal_stage,
     truth_projection,
 )
@@ -63,9 +62,39 @@ class CalibrationDecision(Model):
     identity: str
 
 
+class WeightedCalibrationInput(CalibrationInput):
+    texture_weight: float = Field(ge=0, le=1, allow_inf_nan=False)
+
+
+class WeightedCalibrationDecision(Model):
+    schema_version: Literal[2] = 2
+    recipe: Literal["gallery-max-weighted-v1"] = "gallery-max-weighted-v1"
+    method: Literal["search_fpir", "fixed"]
+    status: Literal["complete", "incomplete", "blocked"]
+    policy: DecisionPolicy | None
+    target_fpir: float
+    backend_fingerprint: str
+    input_fingerprint: str
+    support: dict
+    candidates: list[dict]
+    reason: str | None = None
+    identity: str
+    texture_weight: float = Field(ge=0, le=1, allow_inf_nan=False)
+
+
+def load_decision(path):
+    value = read_json(path)
+    model = {1: CalibrationDecision, 2: WeightedCalibrationDecision}.get(
+        value.get("schema_version")
+    )
+    if model is None:
+        raise ResourceError("Unsupported calibration decision schema")
+    return model.model_validate(value)
+
+
 def fit_threshold(
     data: CalibrationInput, settings: CalibrationConfig
-) -> CalibrationDecision:
+) -> CalibrationDecision | WeightedCalibrationDecision:
     summaries = summarize_search(data.scores)
     if set(data.mates) != set(data.scores.probe_ids):
         raise ResourceError("Calibration labels do not match calibration probes")
@@ -173,9 +202,15 @@ def fit_threshold(
         "candidates": candidates,
         "reason": reason,
     }
-    return CalibrationDecision.model_validate(
-        {**content, "identity": fingerprint(content)}
-    )
+    model = CalibrationDecision
+    if isinstance(data, WeightedCalibrationInput):
+        content.update(
+            schema_version=2,
+            recipe="gallery-max-weighted-v1",
+            texture_weight=data.texture_weight,
+        )
+        model = WeightedCalibrationDecision
+    return model.model_validate({**content, "identity": fingerprint(content)})
 
 
 class CalibrationOptions(Model):
@@ -276,6 +311,7 @@ def calibrate_run(
         provider = DeepPrintScorer(
             enrolled.backend_fingerprint,
             options.score_block_size or runtime["score_block_size"],
+            record.get("enrollment_recipe", {}).get("texture_weight"),
         )
     if settings.method == "fixed" and settings.backend_fixed_thresholds:
         if backend not in settings.backend_fixed_thresholds:
@@ -296,6 +332,8 @@ def calibrate_run(
         request["settings"].pop("backend_fixed_thresholds", None)
     if backend != "nbis":
         request["backend"] = backend
+        if record.get("enrollment_recipe", {}).get("texture_weight") is not None:
+            request["texture_weight"] = record["enrollment_recipe"]["texture_weight"]
     if options.resume:
         if options.analysis_dir is None:
             raise ConfigError("Calibration --resume requires --analysis-dir")
@@ -304,9 +342,7 @@ def calibrate_run(
         if saved_request["scientific"] != request:
             raise ResourceError("Calibration readback settings/inputs changed")
         load_stage(analysis / "calibration", "calibration")
-        decision = model_json(
-            CalibrationDecision, analysis / "calibration/decision.json"
-        )
+        decision = load_decision(analysis / "calibration/decision.json")
         if decision.policy:
             from fplink.protocol.attack import load_attack
 
@@ -342,7 +378,10 @@ def calibrate_run(
             refs["b"], refs["a"], stage / "scores.csv", workers=runtime["workers"]
         )
         matrix = load_scores(stage / "scores.csv", scored.model_dump())
-        data = CalibrationInput(
+        weight = getattr(cal_config, "texture_weight", None)
+        input_model = CalibrationInput if weight is None else WeightedCalibrationInput
+        data = input_model(
+            **({"texture_weight": weight} if weight is not None else {}),
             scores=matrix,
             mates=mates,
             intended_known=sum(r["membership"] == "overlap" for r in by_b.values()),

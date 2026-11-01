@@ -70,6 +70,8 @@ def render_report(stage: Path, data: dict, sweep: dict) -> None:
         "",
         "## Protocol, calibration, and limitations",
         "",
+        f"Unknown FPIR uncertainty: `{json.dumps(data.get('uncertainty', {}), sort_keys=True)}`. Intervals require independent person-level probes; small samples do not establish a population 1% guarantee.",
+        "",
         f"Frozen cohort counts/prevalence: `{json.dumps(data.get('cohorts', {}), sort_keys=True)}`.",
         "",
         f"Calibration support: `{json.dumps(data.get('calibration_support', {}), sort_keys=True)}`; target FPIR: `{data.get('target_fpir')}`.",
@@ -99,6 +101,11 @@ def render_report(stage: Path, data: dict, sweep: dict) -> None:
         "",
         "Templates remain biometric artifacts; absence of images does not make attack packages safe to publish.",
     ]
+    if (data.get("policy") or {}).get("kind") == "reject_all":
+        lines += [
+            "",
+            "Reject-all mechanically accepts no probes. Zero unknown acceptance under this policy does not establish a useful nontrivial operating point.",
+        ]
     (stage / "report.md").write_text("\n".join(lines) + "\n")
     plots = stage / "plots"
     plots.mkdir()
@@ -220,7 +227,9 @@ def report_run(
         inputs = {
             "evaluation": saved.identity,
             "decision": decision.identity,
-            "render_recipe": "basic-report-v1",
+            "render_recipe": "basic-report-v2"
+            if metrics.get("uncertainty")
+            else "basic-report-v1",
             "matplotlib": version("matplotlib"),
         }
     else:
@@ -238,7 +247,9 @@ def report_run(
         sweep = {"rows": []}
         inputs = {
             "decision": decision.identity,
-            "render_recipe": "basic-report-v1",
+            "render_recipe": "basic-report-v2"
+            if metrics.get("uncertainty")
+            else "basic-report-v1",
             "matplotlib": version("matplotlib"),
         }
     from fplink.datasets.context import run_context

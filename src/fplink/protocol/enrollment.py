@@ -412,7 +412,16 @@ def extract_run(
             templates,
             identity,
             status,
-            **({"backend": backend} if backend != "nbis" else {}),
+            **(
+                {
+                    "backend": backend,
+                    "texture_weight": config.deepprint.texture_weight
+                    if config.deepprint is not None
+                    else None,
+                }
+                if backend != "nbis"
+                else {}
+            ),
         )
         export_records(
             private / "calibration",
@@ -420,7 +429,16 @@ def extract_run(
             templates,
             identity,
             status,
-            **({"backend": backend} if backend != "nbis" else {}),
+            **(
+                {
+                    "backend": backend,
+                    "texture_weight": config.deepprint.texture_weight
+                    if config.deepprint is not None
+                    else None,
+                }
+                if backend != "nbis"
+                else {}
+            ),
         )
         files = manifest(stage)
         for relative in [

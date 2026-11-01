@@ -1,0 +1,12 @@
+# Supply a local --dataset-root or prepare public FVC resources first.
+dataset:
+  name: fvc2002-db1-b
+backends: [deepprint]
+deepprint:
+  preprocessing: upstream-gabor
+  ridge_width: 1.8  # FVC2004-derived preprocessing, used here as an FVC2002 smoke condition.
+  foreground_margin: null
+  texture_weight: 0.5
+runtime:
+  device: cpu
+  inference_batch_size: 8

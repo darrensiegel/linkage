@@ -24,6 +24,14 @@ def enrollment_backend(name, config):
         return NbisBackend(Path(record["paths"]["bin"])), record
     if name == "deepprint":
         check(record)
+        if config.deepprint is not None:
+            record = {
+                **record,
+                "enrollment_recipe": config.deepprint.model_dump(mode="json"),
+                "research_environment": ResourceStore(config.runtime.work_dir).cached(
+                    "deepprint-research"
+                ),
+            }
         return DeepPrintBackend(record, config.runtime), record
     raise ResourceError("Unknown backend")
 

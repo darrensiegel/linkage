@@ -464,3 +464,40 @@ def compare(
             run_dir, nbis_analysis_dir, deepprint_analysis_dir, output, resume=resume
         )
     )
+
+
+@app.command("diagnose-branches")
+def diagnose_branches_command(
+    run_dir: Annotated[Path, typer.Option("--run-dir")],
+    analysis_dir: Annotated[Path, typer.Option("--analysis-dir")],
+    output: Annotated[Path, typer.Option("--output")],
+):
+    """Write private exploratory texture/minutiae diagnostics from templates."""
+    from fplink.research_diagnostics import diagnose_branches
+
+    stage_result(lambda: diagnose_branches(run_dir, analysis_dir, output))
+
+
+@app.command("study-calibrate")
+def study_calibrate_command(
+    run_dir: Annotated[Path, typer.Option("--run-dir")],
+    declaration: Annotated[Path, typer.Option("--declaration")],
+    selection: Annotated[Path, typer.Option("--selection")],
+    output: Annotated[Path, typer.Option("--output")],
+):
+    """Seal research calibration before any held-out template extraction."""
+    from fplink.research_study import precalibrate_study
+
+    stage_result(lambda: precalibrate_study(run_dir, declaration, selection, output))
+
+
+@app.command("study-final")
+def study_final_command(
+    run_dir: Annotated[Path, typer.Option("--run-dir")],
+    preliminary: Annotated[Path, typer.Option("--preliminary")],
+    output: Annotated[Path, typer.Option("--output")],
+):
+    """Evaluate the reserved cohort once under its already sealed policy."""
+    from fplink.research_study import complete_study
+
+    stage_result(lambda: complete_study(run_dir, preliminary, output))

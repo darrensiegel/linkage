@@ -24,6 +24,7 @@ class DeepPrintBackend:
     def __init__(self, record, runtime):
         self.record = record
         self.runtime = runtime
+        self.recipe = record.get("enrollment_recipe")
 
     def fingerprint(self):
         check(self.record)
@@ -41,6 +42,28 @@ class DeepPrintBackend:
             "environment": self.record["environment_inventory"],
             "preprocessing": "upstream pad_and_resize_to_deepprint_input_size(fill=1.0);299;grayscale;no augmentation",
         }
+        if self.recipe is not None:
+            from fplink.backends.deepprint_research import (
+                HELPER,
+                LOCK,
+                check_environment,
+            )
+            from fplink.backends.deepprint_research import (
+                WORKER as research_worker,
+            )
+
+            check_environment(self.record["research_environment"])
+            content.update(
+                worker=digest(research_worker),
+                helper=digest(HELPER),
+                lock=digest(LOCK),
+                environment=self.record["research_environment"][
+                    "environment_inventory"
+                ],
+                preprocessing={
+                    k: v for k, v in self.recipe.items() if k != "texture_weight"
+                },
+            )
         return {**content, "identity": fingerprint(content)}
 
     def extract_slots(self, slots, source, private, cache, identity):
@@ -135,14 +158,22 @@ class DeepPrintBackend:
                 "workers": self.runtime.workers,
                 "batch_size": self.runtime.inference_batch_size,
             }
+            worker = WORKER
+            python = self.record["worker_python"]
+            if self.recipe is not None:
+                from fplink.backends.deepprint_research import WORKER as research_worker
+
+                worker = research_worker
+                python = self.record["research_environment"]["worker_python"]
+                job["recipe"] = self.recipe
             atomic_json(job_dir / "job.json", job)
             try:
                 run_checked(
                     [
-                        self.record["worker_python"],
+                        python,
                         "-I",
                         "-B",
-                        str(WORKER),
+                        str(worker),
                         str(job_dir / "job.json"),
                     ],
                     cwd=job_dir,
@@ -214,5 +245,7 @@ class DeepPrintBackend:
 
     def score_matrix(self, probes, gallery, output_path, *, workers=1):
         return DeepPrintScorer(
-            self.fingerprint()["identity"], self.runtime.score_block_size
+            self.fingerprint()["identity"],
+            self.runtime.score_block_size,
+            self.recipe.get("texture_weight") if self.recipe is not None else None,
         ).score_matrix(probes, gallery, output_path, workers=workers)

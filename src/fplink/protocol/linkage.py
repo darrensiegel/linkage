@@ -123,7 +123,9 @@ def link_package(
         from fplink.backends.deepprint_scoring import DeepPrintScorer
 
         backend = DeepPrintScorer(
-            config.compatibility_fingerprint, runtime.score_block_size
+            config.compatibility_fingerprint,
+            runtime.score_block_size,
+            getattr(config, "texture_weight", None),
         )
     else:
         backend = resolve_backend(runtime)
