@@ -197,3 +197,23 @@ The new optional `deepprint` section controls `preprocessing: upstream-gabor|gra
 `diagnose-branches --run-dir "$RUN" --analysis-dir "$ANALYSIS" --output "$PRIVATE_DIAGNOSTICS"` reports texture/minutiae/combined ranking, genuine/impostor distributions, mate margins and gallery hub counts. Per-record outcomes remain private.
 
 For an explicitly declared held-out study, prepare the frozen selected configuration, then use `study-calibrate --run-dir "$RUN" --declaration "$DECLARATION" --selection "$SELECTION" --output "$PRELIMINARY"`. Only calibration slots are encoded. `study-final --run-dir "$RUN" --preliminary "$PRELIMINARY" --output "$FINAL"` opens final extraction only after the selected recipe and calibration decision are sealed, requires exact calibration replay, and prevents reopening the same declaration. These Python services reuse canonical enrollment/cache, fitting, linkage, evaluation and reporting. Declaration/selection artifacts are private caller-owned JSON, not redistributable biometric fixtures.
+
+## DeepPrint linkage protection (section 3.9)
+
+After an ordinary DeepPrint experiment finishes, run the separate extension:
+
+```bash
+uv run fplink protect-deepprint \
+  --run-dir /absolute/run \
+  --analysis-dir /absolute/run/experiments/deepprint/ANALYSIS \
+  --baseline-link /absolute/run/experiments/deepprint/ANALYSIS/links/LINK \
+  --output /absolute/private-work/protection
+```
+
+The existing NBIS minutiae and unprotected DeepPrint analyses stay intact. This third result set contains `report.md`, aggregate `summary.json`, and distinct `shared`, `application_specific`, and `exposed` attack/link directories. `legitimate_a` and `legitimate_b` score the same retained enrollment/probe captures with the same application key on both sides, reporting genuine/impostor pair diagnostics as well as search metrics. Each key has independent 256×256 orthogonal matrices for the texture and minutiae branches. No encoder, training, new source captures or test-set calibration is involved.
+
+The four linkage conditions are original vectors (the supplied baseline), a shared transform, independent A/B transforms, and recovery after both matrices are exposed. The exposed condition actually inverts the transformed vectors using the compromised matrices. Every condition retains the original calibrated threshold/reject-all policy and branch weight; rank-1 remains useful when the policy rejects all. A reject-all policy supplies no nontrivial legitimate acceptance evidence. Float32 rounding may affect exact ties or threshold boundaries.
+
+The parent output is **private**: it contains biometric templates, scores and `private/*_key.npy`. Never distribute that directory. Only an individual `*/attack` directory is an allowlisted standalone package; it can be passed to `fplink link` without keys, source images, truth, torch or OpenCV. `exposed/attacker_keys` explicitly models compromise. Secrets use independent private entropy and restrictive directory/file permissions. Retain the sealed output to reproduce the particular random-key trial; do not select keys based on test outcomes. `--resume` verifies that retained experiment instead of generating new keys. A fresh execution requires a new output directory.
+
+This demonstrates reduced **direct** linkage for one key draw, not cryptographic security: rotations preserve geometry, permit alignment attacks and are invertible with exposed keys. Genuine retained-embedding evidence and checks are in the [extension execution record](docs/exec-plans/current/linkage-protection/execution.md).

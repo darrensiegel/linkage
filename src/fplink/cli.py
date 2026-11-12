@@ -501,3 +501,21 @@ def study_final_command(
     from fplink.research_study import complete_study
 
     stage_result(lambda: complete_study(run_dir, preliminary, output))
+
+
+@app.command("protect-deepprint")
+def protect_deepprint_command(
+    run_dir: Annotated[Path, typer.Option("--run-dir")],
+    analysis_dir: Annotated[Path, typer.Option("--analysis-dir")],
+    baseline_link: Annotated[Path, typer.Option("--baseline-link")],
+    output: Annotated[Path, typer.Option("--output")],
+    resume: Annotated[bool, typer.Option("--resume")] = False,
+):
+    """Run section 3.9 after the original unprotected DeepPrint linkage."""
+    from fplink.protection import protection_experiment
+
+    stage_result(
+        lambda: protection_experiment(
+            run_dir, analysis_dir, baseline_link, output, resume=resume
+        )
+    )

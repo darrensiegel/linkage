@@ -84,10 +84,32 @@ class WeightedNeuralAttackConfig(Model):
     texture_weight: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 
 
+class ProtectionInfo(Model):
+    recipe: Literal["deepprint-branch-orthogonal-v1"] = "deepprint-branch-orthogonal-v1"
+    condition: Literal[
+        "shared", "application_specific", "exposed", "legitimate_a", "legitimate_b"
+    ]
+    source_package_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class ProtectedNeuralAttackConfig(NeuralAttackConfig):
+    schema_version: Literal[5] = 5  # ty: ignore[invalid-attribute-override]
+    protection: ProtectionInfo
+
+
+class ProtectedWeightedNeuralAttackConfig(WeightedNeuralAttackConfig):
+    schema_version: Literal[6] = 6  # ty: ignore[invalid-attribute-override]
+    protection: ProtectionInfo
+
+
 def attack_config(value):
-    model = {2: AttackConfig, 3: NeuralAttackConfig, 4: WeightedNeuralAttackConfig}.get(
-        value.get("schema_version")
-    )
+    model = {
+        2: AttackConfig,
+        3: NeuralAttackConfig,
+        4: WeightedNeuralAttackConfig,
+        5: ProtectedNeuralAttackConfig,
+        6: ProtectedWeightedNeuralAttackConfig,
+    }.get(value.get("schema_version"))
     if model is None:
         raise ResourceError("Unsupported attack schema")
     return model.model_validate(value)
