@@ -41,37 +41,42 @@ class NeuralScoreResult(Model):
     attempted_comparisons: int = 0
 
 
+def read_numeric_template(path: Path, dtype: str, shape: tuple[int, ...]):
+    size = math.prod(shape) * np.dtype(dtype).itemsize
+    if (
+        path.is_symlink()
+        or path.stat().st_nlink != 1
+        or not size <= path.stat().st_size <= size + 524
+    ):
+        raise ValueError("Invalid template file size/link")
+    with path.open("rb") as stream:
+        if stream.read(6) != b"\x93NUMPY":
+            raise ValueError("Expected NPY format")
+        version = stream.read(2)
+        if version not in {b"\x01\x00", b"\x02\x00"}:
+            raise ValueError("Unsupported NPY version")
+        length_size = 2 if version == b"\x01\x00" else 4
+        header_length = int.from_bytes(stream.read(length_size), "little")
+        if not 0 < header_length <= 512:
+            raise ValueError("Invalid NPY header length")
+        header = ast.literal_eval(stream.read(header_length).decode("ascii"))
+        if (
+            not isinstance(header, dict)
+            or set(header) != {"descr", "fortran_order", "shape"}
+            or header["descr"] != dtype
+            or header["fortran_order"] is not False
+            or header["shape"] != shape
+        ):
+            raise ValueError("Invalid NPY header geometry")
+        payload = stream.read(size + 1)
+        if len(payload) != size:
+            raise ValueError("Invalid/trailing template payload")
+        return np.frombuffer(payload, dtype=dtype).reshape(shape).copy()
+
+
 def validate_vector(path: Path):
     try:
-        if (
-            path.is_symlink()
-            or path.stat().st_nlink != 1
-            or not 2048 <= path.stat().st_size <= 4096
-        ):
-            raise ValueError("Invalid template file size/link")
-        with path.open("rb") as stream:
-            if stream.read(6) != b"\x93NUMPY":
-                raise ValueError("Expected NPY format")
-            version = stream.read(2)
-            if version not in {b"\x01\x00", b"\x02\x00"}:
-                raise ValueError("Unsupported NPY version")
-            length_size = 2 if version == b"\x01\x00" else 4
-            header_length = int.from_bytes(stream.read(length_size), "little")
-            if not 0 < header_length <= 512:
-                raise ValueError("Invalid NPY header length")
-            header = ast.literal_eval(stream.read(header_length).decode("ascii"))
-            if (
-                not isinstance(header, dict)
-                or set(header) != {"descr", "fortran_order", "shape"}
-                or header["descr"] != "<f4"
-                or header["fortran_order"] is not False
-                or header["shape"] != (512,)
-            ):
-                raise ValueError("Invalid NPY header geometry")
-            payload = stream.read(2049)
-            if len(payload) != 2048:
-                raise ValueError("Invalid/trailing template payload")
-            vector = np.frombuffer(payload, dtype="<f4").copy()
+        vector = read_numeric_template(path, "<f4", (512,))
         if (
             vector.dtype.str != "<f4"
             or vector.shape != (512,)
@@ -99,6 +104,15 @@ def branch_score(a, b, alpha=None):
 
 
 class DeepPrintScorer:
+    recipe = RECIPE
+    validate = staticmethod(validate_vector)
+    compare = staticmethod(branch_score)
+    result_model = NeuralScoreResult
+
+    @property
+    def metric(self):
+        return METRIC if self.texture_weight is None else WEIGHTED_METRIC
+
     def __init__(
         self, identity: str, block_size: int = 256, texture_weight: float | None = None
     ):
@@ -115,13 +129,13 @@ class DeepPrintScorer:
     def fingerprint(self):
         return {
             "identity": self.identity,
-            "metric": METRIC if self.texture_weight is None else WEIGHTED_METRIC,
+            "metric": self.metric,
             **(
                 {"texture_weight": self.texture_weight}
                 if self.texture_weight is not None
                 else {}
             ),
-            "recipe": RECIPE,
+            "recipe": self.recipe,
             "higher_is_more_similar": True,
         }
 
@@ -147,7 +161,7 @@ class DeepPrintScorer:
             try:
                 if digest(ref.path) != ref.sha256:
                     raise ResourceError("Template changed")
-                return validate_vector(ref.path)
+                return self.validate(ref.path)
             except (OSError, ResourceError):
                 return None
 
@@ -167,7 +181,7 @@ class DeepPrintScorer:
                     vectors = [load(ref) for ref in refs]
                     tick = time.monotonic()
                     scores = [
-                        branch_score(pv, v, self.texture_weight)
+                        self.compare(pv, v, self.texture_weight)
                         if pv is not None and v is not None
                         else None
                         for v in vectors
@@ -186,9 +200,9 @@ class DeepPrintScorer:
                             }
                         )
         count = len(probes) * len(gallery)
-        result = NeuralScoreResult(
+        result = self.result_model(
             texture_weight=self.texture_weight,
-            metric=METRIC if self.texture_weight is None else WEIGHTED_METRIC,
+            metric=self.metric,
             status="empty" if not count else "incomplete" if failed else "complete",
             shape=[len(probes), len(gallery)],
             probe_ids=[r.record_id for r in probes],

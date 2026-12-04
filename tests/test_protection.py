@@ -1,7 +1,5 @@
 """Synthetic numeric contracts, never empirical biometric accuracy evidence."""
 
-from pathlib import Path
-
 import numpy as np
 import pytest
 from typer.testing import CliRunner
@@ -36,44 +34,11 @@ def test_orthogonal_branches_preserve_scores_and_exposure_recovers():
 
 
 @pytest.mark.parametrize("alpha", [None, 0.3])
-def test_protection_end_to_end(prepared, phase3_config, monkeypatch, tmp_path, alpha):
-    from test_deepprint_production import install_fake_worker
-
-    from fplink.backends.deepprint_production import DeepPrintBackend
-    from fplink.config import DeepPrintRecipe
+def test_protection_end_to_end(make_deepprint_analysis, tmp_path, alpha):
     from fplink.protocol.attack import load_attack
-    from fplink.protocol.calibration import CalibrationOptions, calibrate_run
-    from fplink.protocol.enrollment import extract_run, prepare_run
     from fplink.protocol.linkage import link_package, load_link
 
-    if alpha is not None:
-        phase3_config = phase3_config.model_copy(deep=True)
-        phase3_config.deepprint = DeepPrintRecipe(
-            preprocessing="grayscale", texture_weight=alpha
-        )
-        prepared = Path(prepare_run(phase3_config)["run_dir"])
-    install_fake_worker(monkeypatch)
-    monkeypatch.setattr(
-        DeepPrintBackend, "fingerprint", lambda self: {"identity": "b" * 64}
-    )
-    provider = DeepPrintBackend(
-        {
-            "worker_python": "fake",
-            "paths": {"source": "unused", "checkpoint": "unused"},
-        },
-        phase3_config.runtime,
-    )
-    monkeypatch.setattr(
-        "fplink.protocol.enrollment.backend_for",
-        lambda config: (provider, provider.record),
-    )
-    if alpha is not None:
-        provider.record["enrollment_recipe"] = {"texture_weight": alpha}
-    assert extract_run(prepared, backend="deepprint")["successful"]
-    options = CalibrationOptions(method="fixed", fixed_threshold=0.5)
-    analysis = Path(
-        calibrate_run(prepared, options, backend="deepprint")["analysis_dir"]
-    )
+    prepared, analysis = make_deepprint_analysis(alpha)
     source = analysis / "attack/deepprint"
     baseline = analysis / "links/baseline"
     link_package(source, baseline)

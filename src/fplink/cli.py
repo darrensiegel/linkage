@@ -519,3 +519,16 @@ def protect_deepprint_command(
             run_dir, analysis_dir, baseline_link, output, resume=resume
         )
     )
+
+
+@app.command("iom-deepprint")
+def iom_deepprint_command(
+    run_dir: Annotated[Path, typer.Option("--run-dir")],
+    analysis_dir: Annotated[Path, typer.Option("--analysis-dir")],
+    output: Annotated[Path, typer.Option("--output")],
+    resume: Annotated[bool, typer.Option("--resume")] = False,
+):
+    """Run GRP-IoM linkage on original DeepPrint embeddings."""
+    from fplink.iom import iom_experiment
+
+    stage_result(lambda: iom_experiment(run_dir, analysis_dir, output, resume=resume))

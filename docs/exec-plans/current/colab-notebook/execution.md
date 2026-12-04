@@ -1,6 +1,6 @@
 # Standalone FVC notebook execution
 
-Delivered [fvc_linkage_colab.ipynb](../../../../notebooks/fvc_linkage_colab.ipynb): one standalone notebook with 13 executable cells, 11 explanatory Markdown cells, genuine aggregate table outputs and a comparison plot. Upload it into Colab and Run all. It contains the simplified experiment code directly; it neither imports nor installs `fplink`. Only pinned public FVC/NBIS/DeepPrint resources are acquired. No restricted dataset, restricted-data adapter, local identity mapping, biometric template, secret matrix or source image is included in the notebook.
+Initial delivery, now at [colab.ipynb](../../../../notebooks/colab.ipynb): one standalone notebook with 13 executable cells, 11 explanatory Markdown cells, genuine aggregate table outputs and a comparison plot. Upload it into Colab and Run all. It contains the simplified experiment code directly; it neither imports nor installs `fplink`. Only pinned public FVC/NBIS/DeepPrint resources are acquired. No restricted dataset, restricted-data adapter, local identity mapping, biometric template, secret matrix or source image is included in the notebook.
 
 ## Scope and preservation
 
@@ -53,3 +53,18 @@ Verified the **entire revised notebook** from a fresh Linux x86-64 container usi
 Online trial: `run-b9bdc7834bc838fa`. NBIS and unprotected/shared/exposed/legitimate DeepPrint rank-1 remained 4/4; application-specific direct linkage was 0/4. NBIS correct acceptance was 4/4; original/shared/exposed/legitimate DeepPrint correct acceptance was 1/4, application-specific 0/4; all unknown FPIRs were 0/1. Shared/legitimate score changes were at most 5.9604645e-8, exposed recovery at most 2.9802322e-8, with zero legitimate acceptance changes. No recipe, policy or key was selected based on this repeat used to validate mandatory online setup.
 
 Ruff lint/format, notebook schema/compile/success-output checks, ten hand-matrix parity checks and scans rejecting local-input/environment override references passed. All 105 existing implementation/config/test files remain byte-identical. Private receipts: `work/notebook-online/mounts.json` and `verification.json`. Hosted Colab remains untested; the online Linux clean-run test removes the earlier retained-local-asset limitation. The original experiment implementation remains untouched.
+
+## Follow-up — direct GRP-IoM
+
+The current `colab.ipynb` applies GRP-IoM to the original DeepPrint vectors. Each of three draws compares the same application key on both sides with separate A and B keys. Each comparison fits its own rule on the frozen calibration fingers. The notebook shows FVC only, with one point per draw in the rank-1 and correct-acceptance charts. The embedded outputs are the aggregate table and chart from the run below.
+
+Executed every nonempty code cell in a fresh Linux x86-64 CPU container under macOS ARM64 emulation with Python 3.11.17. The notebook downloaded and verified the four public assets, built NBIS, installed the pinned neural environment and extracted 16/16 genuine templates per backend. All 96 IoM codes matched independent recomputation from the original vectors. The six copied test packages reproduced scores and predictions, baseline hashes stayed fixed within the run, and the exported ZIP passed its four-file allowlist.
+
+| FVC test condition | Rank-1 | Correct accepted |
+|---|---:|---:|
+| NBIS | 4/4 | 4/4 |
+| DeepPrint unprotected | 4/4 | 1/4 |
+| IoM, same key | 4/4 in all draws | 1/4 in all draws |
+| IoM, separate keys | 0/4, 2/4, 0/4 | 0/4 in all draws |
+
+The first separate-key draw accepted four wrong links for probes with a mate and one for the sole unknown probe. The other two separate-key draws selected reject-all. This clean run used fresh keys and the small FVC cohort. Its counts describe the saved run, separate from the paper's trials. Aggregate ZIP and verification receipt are under ignored `work/notebook-iom/`. Hosted Colab remains untested. Notebook schema and code compilation, Ruff, ty, wheel build and all 277 offline tests passed.

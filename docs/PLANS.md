@@ -11,3 +11,5 @@ Follow the [eight-phase roadmap](exec-plans/phases.md). Phase 1 shell and [Phase
 [Full experiment rerun for paper results](exec-plans/current/paper-rerun/execution.md) reruns NBIS and corrected DeepPrint on shared FVC/NIST cohorts, with fresh protection trials and verified aggregate outputs.
 
 [FPIR target sensitivity comparison](exec-plans/current/fpir-comparison/execution.md) reports the declared exploratory1%,5%,10% targets for NBIS and DeepPrint on the retained common FVC/NIST cohorts.
+
+[GRP-IoM on original DeepPrint embeddings](exec-plans/current/deepprint-iom/execution.md) adds an independent exploratory experiment with development calibration, a same-key control and standalone cross-database linkage.
