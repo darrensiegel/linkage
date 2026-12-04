@@ -14,7 +14,7 @@ from fplink.artifacts import bundle, write_rows
 from fplink.backends.nbis import TOOLS, NbisBackend
 from fplink.config import Model
 from fplink.errors import ResourceError
-from fplink.protocol.attack import load_attack
+from fplink.protocol.attack import IoMAttackConfig, load_attack
 from fplink.protocol.search import (
     DecisionPolicy,
     Prediction,
@@ -106,10 +106,13 @@ def load_link(path: Path):
 def model_json_score(root):
     from fplink.artifacts import read_json
     from fplink.backends.deepprint_scoring import NeuralScoreResult
+    from fplink.backends.iom_scoring import IoMScoreResult
     from fplink.backends.scoring import ScoreMatrixResult
 
     value = read_json(root / "scores.csv.json")
-    model = NeuralScoreResult if value.get("schema_version") == 2 else ScoreMatrixResult
+    model = {2: NeuralScoreResult, 3: IoMScoreResult}.get(
+        value.get("schema_version"), ScoreMatrixResult
+    )
     return model.model_validate(value).model_dump()
 
 
@@ -119,7 +122,11 @@ def link_package(
     started = time.monotonic()
     runtime = runtime or LinkRuntime()
     config, refs = load_attack(attack_dir)
-    if config.backend == "deepprint":
+    if isinstance(config, IoMAttackConfig):
+        from fplink.backends.iom_scoring import IoMScorer
+
+        backend = IoMScorer(config.compatibility_fingerprint, runtime.score_block_size)
+    elif config.backend == "deepprint":
         from fplink.backends.deepprint_scoring import DeepPrintScorer
 
         backend = DeepPrintScorer(

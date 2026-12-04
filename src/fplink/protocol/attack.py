@@ -102,6 +102,20 @@ class ProtectedWeightedNeuralAttackConfig(WeightedNeuralAttackConfig):
     protection: ProtectionInfo
 
 
+class IoMInfo(Model):
+    condition: Literal["same_key", "independent_keys"]
+    source_package_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class IoMAttackConfig(NeuralAttackConfig):
+    schema_version: Literal[8] = 8  # ty: ignore[invalid-attribute-override]
+    metric: Literal["DeepPrint GRP-IoM index agreement"] = (  # ty: ignore[invalid-attribute-override]
+        "DeepPrint GRP-IoM index agreement"
+    )
+    coordinates: Literal["deepprint-grp-iom-direct-v1"] = "deepprint-grp-iom-direct-v1"  # ty: ignore[invalid-attribute-override]
+    iom: IoMInfo
+
+
 def attack_config(value):
     model = {
         2: AttackConfig,
@@ -109,6 +123,7 @@ def attack_config(value):
         4: WeightedNeuralAttackConfig,
         5: ProtectedNeuralAttackConfig,
         6: ProtectedWeightedNeuralAttackConfig,
+        8: IoMAttackConfig,
     }.get(value.get("schema_version"))
     if model is None:
         raise ResourceError("Unsupported attack schema")
@@ -165,13 +180,25 @@ def finalize_attack(enrollment_export: Path, decision, output: Path) -> AttackCo
     return config
 
 
-def load_attack(root: Path) -> tuple[AttackConfig, dict[str, list[TemplateRef]]]:
+def load_attack(
+    root: Path,
+) -> tuple[
+    AttackConfig | NeuralAttackConfig | WeightedNeuralAttackConfig,
+    dict[str, list[TemplateRef]],
+]:
     root = root.absolute()
     try:
         files = exact_files(root)
         from fplink.artifacts import read_json
 
         config = attack_config(read_json(root / "score_config.json"))
+        validate = None
+        if isinstance(config, IoMAttackConfig):
+            from fplink.backends.iom_scoring import validate_code
+
+            validate = validate_code
+            if config.policy.value is not None and not 0 <= config.policy.value <= 1:
+                raise ResourceError("Invalid IoM threshold")
         if (
             fingerprint(config.model_dump(mode="json", exclude={"package_id"}))
             != config.package_id
@@ -198,7 +225,10 @@ def load_attack(root: Path) -> tuple[AttackConfig, dict[str, list[TemplateRef]]]
                 ids.add(parsed.record_id)
                 used.add(parsed.template_ref)
                 path = checked_path(root, parsed.template_ref)
-                validate_template(path, config.backend)
+                if validate is None:
+                    validate_template(path, config.backend)
+                else:
+                    validate(path)
                 sha = config.template_hashes.get(parsed.template_ref)
                 if files.get(parsed.template_ref) != sha or sha is None:
                     raise ResourceError("Attack template hash mismatch")

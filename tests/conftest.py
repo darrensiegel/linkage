@@ -132,3 +132,50 @@ def phase4_linked(phase4_analysis, mock_backend, tmp_path):
         LinkRuntime(nbis_bin_dir=mock_backend.bin_dir),
     )["successful"]
     return output
+
+
+@pytest.fixture
+def make_deepprint_analysis(prepared, phase3_config, monkeypatch):
+    from pathlib import Path
+
+    from test_deepprint_production import install_fake_worker
+
+    from fplink.backends.deepprint_production import DeepPrintBackend
+    from fplink.config import DeepPrintRecipe
+    from fplink.protocol.calibration import CalibrationOptions, calibrate_run
+    from fplink.protocol.enrollment import extract_run, prepare_run
+
+    def make(alpha=None):
+        run = prepared
+        config = phase3_config
+        if alpha is not None:
+            config = config.model_copy(deep=True)
+            config.deepprint = DeepPrintRecipe(
+                preprocessing="grayscale", texture_weight=alpha
+            )
+            run = Path(prepare_run(config)["run_dir"])
+        install_fake_worker(monkeypatch)
+        monkeypatch.setattr(
+            DeepPrintBackend, "fingerprint", lambda self: {"identity": "b" * 64}
+        )
+        provider = DeepPrintBackend(
+            {
+                "worker_python": "fake",
+                "paths": {"source": "unused", "checkpoint": "unused"},
+            },
+            config.runtime,
+        )
+        monkeypatch.setattr(
+            "fplink.protocol.enrollment.backend_for",
+            lambda config: (provider, provider.record),
+        )
+        if alpha is not None:
+            provider.record["enrollment_recipe"] = {"texture_weight": alpha}
+        assert extract_run(run, backend="deepprint")["successful"]
+        options = CalibrationOptions(method="fixed", fixed_threshold=0.5)
+        analysis = Path(
+            calibrate_run(run, options, backend="deepprint")["analysis_dir"]
+        )
+        return run, analysis
+
+    return make

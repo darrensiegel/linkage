@@ -7,3 +7,7 @@ Validate notebook schema and executable cells; run actual FVC extraction and all
 ## Follow-up: mandatory online setup
 
 Remove every optional uploaded/local asset, prebuilt backend, neural-environment and work-directory override. Eliminate artifact cache reuse. Every Run all creates a fresh runtime directory, downloads FVC/NBIS/DeepPrint source/checkpoint with SHA-256 verification, builds NBIS and installs the embedded locked neural environment. Only files generated/downloaded during that run are consumed. Verify the complete workflow with no input assets/tools/environments mounted; retain original implementation hashes.
+
+## Follow-up: direct GRP-IoM
+
+Update `notebooks/colab.ipynb` to apply GRP-IoM to the original DeepPrint vectors. Keep the FVC selection, NBIS and unprotected DeepPrint baselines, and online setup. Fit separate development rules for three same-key and separate-key comparisons. Replace the protection table and chart with per-draw results. Run the notebook and verify the original-vector encoding, standalone scoring, and aggregate ZIP.

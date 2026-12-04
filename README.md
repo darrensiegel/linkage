@@ -217,3 +217,18 @@ The four linkage conditions are original vectors (the supplied baseline), a shar
 The parent output is **private**: it contains biometric templates, scores and `private/*_key.npy`. Never distribute that directory. Only an individual `*/attack` directory is an allowlisted standalone package; it can be passed to `fplink link` without keys, source images, truth, torch or OpenCV. `exposed/attacker_keys` explicitly models compromise. Secrets use independent private entropy and restrictive directory/file permissions. Retain the sealed output to reproduce the particular random-key trial; do not select keys based on test outcomes. `--resume` verifies that retained experiment instead of generating new keys. A fresh execution requires a new output directory.
 
 This demonstrates reduced **direct** linkage for one key draw, not cryptographic security: rotations preserve geometry, permit alignment attacks and are invertible with exposed keys. Genuine retained-embedding evidence and checks are in the [extension execution record](docs/exec-plans/current/linkage-protection/execution.md).
+
+## GRP-IoM on original DeepPrint embeddings
+
+Pass the prepared run and its finalized DeepPrint analysis.
+
+```bash
+uv run fplink iom-deepprint \
+  --run-dir /absolute/run \
+  --analysis-dir /absolute/run/experiments/deepprint/ANALYSIS \
+  --output /absolute/private-work/iom
+```
+
+The experiment hashes the original DeepPrint texture and minutiae vectors directly with Gaussian random projection Index-of-Max (GRP-IoM). It uses 300 groups of 16 directions per branch and averages the fraction of matching indices for the two branches. Three projection-key draws each compare an application-A same-key control with separate A/B keys. Each draw and condition fits its own gallery-search rule on the frozen development split at the original FPIR target. Rank-1 and acceptance are reported separately.
+
+The sealed output contains `report.md`, aggregate `summary.json`, private keys and development artifacts, and test attack/link directories under each draw. Pass an individual test attack directory to `fplink link` for key-free standalone scoring. `--resume` verifies the existing output. Keep the experiment and individual biometric packages private. See the [methods and retained results](docs/exec-plans/current/deepprint-iom/execution.md).
